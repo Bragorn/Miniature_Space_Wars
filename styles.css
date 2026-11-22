@@ -2,8 +2,8 @@
    Sections: variables, base, HUD, popups, menus, dev panel. */
 
 @font-face {
-    font-family: 'pinballin-scan';
-    src: url('fonts/pinballin-scan.ttf/pinballin-scan.ttf') format('truetype');
+    font-family: 'OCR-A';
+    src: url('fonts/OCRA.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
 }
@@ -30,7 +30,7 @@
     margin: 0;
     padding: 0;
     user-select: none;
-    font-family: 'pinballin-scan', monospace;
+    font-family: 'OCR-A', monospace;
     font-size: 9px;
     font-weight: normal;
 }

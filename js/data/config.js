@@ -1,4 +1,5 @@
 const GAME_CONFIG = {
+    VERSION: '0.1.0',
     DEFAULT_SPEED: 1,
     
     SEND_RATIOS: [0.25, 0.5, 0.75, 1.0],   // keys 1-4
