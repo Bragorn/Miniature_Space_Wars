@@ -10,7 +10,6 @@ const GAME_CONFIG = {
     SHIP_GRID_CELL: 30,                    // must be at least the laser range (25)
 
     EXPLOSION_SECONDS: 2.0,
-    DEATH_TOLL_PER_SHIP: 1000,
 
     WORLD_WIDTH: 1280,
     WORLD_HEIGHT: 720,
