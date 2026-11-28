@@ -5,7 +5,6 @@ class Planet {
         3: { radius: 30, maxHP: 30, spawnInterval: 1.0, upgradeCost:  0 }
     };
 
-    static CLAIM_COST = 5;          // ships needed to claim a neutral planet
     static NEUTRAL_START_HP = 5;
     static REGEN_INTERVAL = 3.0;    // seconds per +1 HP while damaged
     static TOUCHDOWN_POWER = 1.0;   // progress/damage per landed ship
@@ -26,7 +25,7 @@ class Planet {
         this.radius = stats.radius;
         this.maxHp = this.tierHp(level, gameManager);
         this.hp = owner !== 0 ? this.maxHp : Planet.NEUTRAL_START_HP;
-        this.claimCost = Planet.CLAIM_COST;
+        this.claimCost = 0; // set when a faction begins claiming this neutral planet
 
         this.spawnTimer = 0;
         this.regenTimer = 0;
@@ -106,7 +105,10 @@ class Planet {
 
         if (this.owner === 0) {
             // Neutral: tug-of-war claim
-            if (this.claimOwner === 0) this.claimOwner = ship.owner;
+            if (this.claimOwner === 0) {
+                this.claimOwner = ship.owner;
+                this.claimCost = FactionManager.getFaction(ship.owner, gameManager).neutralCaptureCost;
+            }
 
             if (ship.owner === this.claimOwner) {
                 this.upgradeProgress += power;
@@ -155,7 +157,7 @@ class Planet {
         this.upgradePulseAge = Infinity;
         this.captureWaveAge = 0;
 
-        gameManager.log('PLANET_CAPTURE', newOwner);
+        gameManager.log('PLANET_CAPTURE', newOwner, { neutral: this.captureFromNeutral });
         gameManager.playSound('planet_capture');
     }
 

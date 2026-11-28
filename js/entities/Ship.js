@@ -152,9 +152,10 @@ class Ship {
         let need;
         if (planet.owner === 0) {
             const progress = Math.floor(planet.upgradeProgress);
-            if (planet.claimOwner === 0) need = planet.claimCost;
+            const myCaptureCost = FactionManager.getFaction(this.owner, gameManager).neutralCaptureCost;
+            if (planet.claimOwner === 0) need = myCaptureCost;
             else if (planet.claimOwner === this.owner) need = planet.claimCost - progress;
-            else need = planet.claimCost + progress;
+            else need = myCaptureCost + progress;
         } else {
             // The planet heals while ships descend, so aim above its current HP
             const regenInterval = FactionManager.getFaction(planet.owner, gameManager).planetRegenInterval;

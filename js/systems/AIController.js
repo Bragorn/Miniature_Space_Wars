@@ -84,9 +84,11 @@ class AIController {
     // Ships still needed to claim a neutral planet (before counting ships on the way)
     claimNeed(n) {
         const progress = Math.floor(n.upgradeProgress);
-        if (n.claimOwner === 0) return n.claimCost;
+        const myCost = FactionManager.getFaction(this.teamOwner, this.gameManager).neutralCaptureCost;
+        if (n.claimOwner === 0) return myCost;
         if (n.claimOwner === this.teamOwner) return n.claimCost - progress;
-        return n.claimCost + progress;
+        // First cancel the enemy's progress, then satisfy our own faction's cost.
+        return myCost + progress;
     }
 
     getNearest(source, list) {

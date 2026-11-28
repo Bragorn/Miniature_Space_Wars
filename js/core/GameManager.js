@@ -26,6 +26,7 @@ class GameManager {
         this.gameTime = 0;
         this.simTime = 0;
         this.firstCapture = null;
+        this.captureEvents = [];
         this.accumulator = 0;
         this.gameSpeed = window.GAME_CONFIG.DEFAULT_SPEED;
 
@@ -80,6 +81,9 @@ class GameManager {
         this.frameStats = { orbiting: new Map(), teamShips: {}, landing: new Map() };
         this.shipGrid = new Map();
         this.gameTime = 0;
+        this.simTime = 0;
+        this.firstCapture = null;
+        this.captureEvents = [];
         this.accumulator = 0;
         this.telemetry.reset();
     }
@@ -95,8 +99,10 @@ class GameManager {
     }
 
     log(type, teamId, details) {
-        if (type === 'PLANET_CAPTURE' && !this.firstCapture) {
-            this.firstCapture = { team: teamId, t: Math.round(this.simTime * 10) / 10 };
+        if (type === 'PLANET_CAPTURE') {
+            const event = { team: teamId, t: Math.round(this.simTime * 10) / 10, neutral: !!details.neutral };
+            this.captureEvents.push(event);
+            if (!this.firstCapture) this.firstCapture = event;
         }
         this.telemetry.logEvent(type, teamId, details);
     }

@@ -2,33 +2,57 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>SpaceWars Batch Sim</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SpaceWars Balance Simulator</title>
 <style>
-    body { background: #000; color: #fff; font: 12px monospace; padding: 12px; }
-    label { margin-right: 12px; }
-    input, select, button { font: 12px monospace; background: #000; color: #fff; border: 1px solid #3b4048; padding: 3px 6px; }
-    button { cursor: pointer; }
-    button:hover { background: #fff; color: #000; }
-    #status { margin: 10px 0; color: #9aa4b2; }
-    pre { margin-top: 8px; line-height: 1.35; }
+:root { color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; padding: 20px; background: #090b10; color: #e5e9f0; font: 13px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
+h1 { margin: 0 0 5px; font-size: 20px; letter-spacing: .04em; }
+.sub { color: #8e9aaa; margin-bottom: 18px; }
+.panel { background: #111720; border: 1px solid #283342; border-radius: 7px; padding: 14px; margin-bottom: 14px; }
+.controls { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 14px; }
+fieldset { min-width: 0; border: 1px solid #303d4d; border-radius: 5px; padding: 9px 10px 10px; }
+legend, label.heading { color: #aebbd0; font-weight: bold; }
+select, input, button { background: #090e15; color: #e5e9f0; border: 1px solid #3a485a; border-radius: 4px; padding: 7px; font: inherit; }
+select[multiple] { width: 100%; height: 145px; }
+input[type=number] { width: 100%; }
+.check { display: flex; align-items: center; gap: 7px; margin: 5px 0; color: #c7d0dc; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+button { cursor: pointer; padding: 8px 13px; }
+button:hover:not(:disabled) { background: #dce7f5; color: #101722; }
+button:disabled { opacity: .45; cursor: default; }
+.primary { border-color: #69a7ff; color: #a9ceff; }
+#status { color: #a9ceff; margin-bottom: 8px; }
+#progress { height: 5px; background: #222d3b; border-radius: 5px; overflow: hidden; margin: 8px 0 12px; }
+#bar { width: 0; height: 100%; background: #69a7ff; transition: width .1s; }
+pre { margin: 0; white-space: pre; overflow: auto; max-height: 65vh; color: #d6deea; }
+.note { color: #8392a6; font-size: 11px; margin-top: 8px; }
+@media (max-width: 600px) { body { padding: 12px; } }
 </style>
 </head>
 <body>
+<h1>SPACEWARS / BALANCE SIMULATOR</h1>
+<div class="sub">Headless AI-vs-AI testing using the game's actual simulation and AI.</div>
 <canvas id="game" width="10" height="10" style="display:none"></canvas>
-
-<div>
-    <label>Map <select id="map"></select></label>
-    <label>Games per side per pairing <input id="reps" type="number" value="3" min="1" style="width:50px"></label>
-    <label>Time cap (game sec) <input id="cap" type="number" value="600" min="60" style="width:60px"></label>
-    <label><input id="inc" type="checkbox"> AI counts incoming ships (variant)</label>
-    <button id="run">RUN</button>
-    <button id="stop">STOP</button>
-    <button id="copy">COPY REPORT</button>
+<div class="panel">
+  <div class="controls">
+    <fieldset><legend>Maps</legend><select id="maps" multiple></select><div class="actions"><button id="allMaps" type="button">All maps</button><button id="oneMap" type="button">First map only</button></div></fieldset>
+    <fieldset><legend>Factions</legend><select id="factions" multiple></select><div class="note">Select at least two. All are selected by default.</div></fieldset>
+    <fieldset><legend>Test settings</legend>
+      <label class="heading" for="reps">Repeats per side / matchup</label><input id="reps" type="number" min="1" max="100" value="1">
+      <label class="heading" for="cap">Game time limit (seconds)</label><input id="cap" type="number" min="60" max="3600" step="60" value="600">
+      <label class="heading" for="seed">Base random seed</label><input id="seed" type="number" min="0" max="2147483646" value="24680">
+      <label class="check"><input id="inc" type="checkbox"> AI counts incoming ships (variant)</label>
+    </fieldset>
+  </div>
+  <div class="actions"><button id="run" class="primary">RUN TESTS</button><button id="stop" disabled>STOP AFTER CURRENT GAME</button><button id="copyReport" disabled>COPY REPORT</button><button id="downloadCsv" disabled>DOWNLOAD MATCH CSV</button></div>
+  <div class="note">Both starting sides are tested for every matchup. The seed makes a run repeatable; use a different seed for another sample.</div>
 </div>
-<div id="status">Idle.</div>
-<pre id="out"></pre>
-
-<!-- same scripts as the game, minus UI/render start-up (main.js and App.js are NOT loaded) -->
+<div class="panel">
+  <div id="status">Idle. Choose maps and factions, then run a test.</div><div id="progress"><div id="bar"></div></div>
+  <pre id="out">No results yet.</pre>
+</div>
 <script src="js/data/config.js"></script>
 <script src="js/data/Factions.js"></script>
 <script src="js/data/Effects.js"></script>
@@ -44,243 +68,177 @@
 <script src="js/core/AudioManager.js"></script>
 <script src="js/utils/TelemetryCollector.js"></script>
 <script src="js/core/GameManager.js"></script>
-
 <script>
+'use strict';
 const cfg = window.GAME_CONFIG;
-const FIDS = Object.keys(FACTION_DATA);
-const short = (id) => id.slice(0, 3);
 const registry = new MapRegistry();
 const gm = new GameManager();
 gm.headless = true;
-const $ = (id) => document.getElementById(id);
+const $ = id => document.getElementById(id);
+const factionIds = Object.keys(FACTION_DATA);
+const mapList = registry.getAllMaps();
+const short = id => FACTION_DATA[id].name;
+const sleep = () => new Promise(resolve => setTimeout(resolve, 0));
+let running = false, stopRequested = false, matchRows = [], reportText = '';
 
-// map dropdown
-{
-    const sel = $('map');
-    const all = document.createElement('option');
-    all.value = '0'; all.textContent = 'All maps';
-    sel.appendChild(all);
-    registry.getAllMaps().forEach((m, i) => {
-        const o = document.createElement('option');
-        o.value = String(i + 1); o.textContent = `Map ${i + 1}: ${m.name}`;
-        sel.appendChild(o);
-    });
-    sel.value = '1';
+function fillSelectors() {
+  mapList.forEach((map, i) => { const o = new Option(`${i + 1}: ${map.name}`, String(i + 1)); $('maps').add(o); });
+  factionIds.forEach(id => { const o = new Option(FACTION_DATA[id].name, id); o.selected = true; $('factions').add(o); });
+  if ($('maps').options.length) $('maps').options[0].selected = true;
 }
-
-let stopFlag = false;
-let running = false;
-let results = null;
-let meta = '';
-
-const sleep = () => new Promise(r => setTimeout(r, 0));
-
-function newTotals() {
-    return { games: 0, wins: 0, losses: 0, ties: 0, timeouts: 0, secs: 0,
-             spawned: 0, kills: 0, lost: 0, captures: 0, upgrades: 0,
-             toPlanets: 0, toEnemyPlanets: 0, toShips: 0, toEnemyShips: 0, toOrbit: 0,
-             attacks: 0, attackShips: 0, claims: 0, claimShips: 0, upgCmds: 0 };
+function selected(select) { return [...select.selectedOptions].map(o => o.value); }
+function hashSeed(parts) {
+  let h = 2166136261;
+  for (const ch of String(parts)) { h ^= ch.charCodeAt(0); h = Math.imul(h, 16777619); }
+  return h >>> 0;
 }
-
-function freshResults() {
-    const stats = {}, matrix = {};
-    for (const a of FIDS) {
-        stats[a] = newTotals();
-        matrix[a] = {};
-        for (const b of FIDS) if (a !== b) matrix[a][b] = { w: 0, l: 0, t: 0, n: 0 };
-    }
-    return { stats, matrix, games: 0 };
+function makeRandom(seed) {
+  let state = seed >>> 0;
+  return () => { state += 0x6D2B79F5; let t = state; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 }
+function safeNumber(id, fallback, min, max) {
+  const n = Number($(id).value);
+  return Number.isFinite(n) ? Math.min(max, Math.max(min, Math.floor(n))) : fallback;
+}
+function blankTeam() { return { games:0,wins:0,losses:0,draws:0,seconds:0,spawned:0,kills:0,lost:0,captures:0,neutralCaptures:0,upgrades:0,firstNeutralTotal:0,firstNeutralCount:0,attacks:0,attackShips:0,claims:0,claimShips:0,upgradeCommands:0 }; }
+function blankMatchup() { return { games:0,wins:0,losses:0,draws:0 }; }
+function average(n, d, digits=1) { return d ? (n/d).toFixed(digits) : '—'; }
+function pct(n,d) { return d ? `${(100*n/d).toFixed(1)}%` : '—'; }
 
-// One headless match: step the real sim directly, no rendering
-async function playGame(slot, f1, f2, capSecs) {
-    const map = registry.getScaledMap(slot, cfg.WORLD_WIDTH, cfg.WORLD_HEIGHT);
+async function playGame(mapSlot, f1, f2, capSeconds, seed) {
+  const originalRandom = Math.random;
+  Math.random = makeRandom(seed);
+  try {
+    gm.onGameOver = null;
+    gm.start(registry.getScaledMap(mapSlot, cfg.WORLD_WIDTH, cfg.WORLD_HEIGHT), f1, f2, 'CPU_VS_CPU');
     let winner = 0;
-    gm.onGameOver = (t) => { winner = t; };
-    gm.start(map, f1, f2, 'CPU_VS_CPU');
-
-    const maxSteps = Math.round(capSecs / cfg.SIM_STEP);
-    let steps = 0;
-    let sliceStart = performance.now();
+    gm.onGameOver = team => { winner = team; };
+    const maxSteps = Math.ceil(capSeconds / cfg.SIM_STEP);
+    let steps = 0, sliceStart = performance.now();
     while (gm.isRunning && steps < maxSteps) {
-        gm.step(cfg.SIM_STEP);
-        gm.gameTime += cfg.SIM_STEP;
-        steps++;
-        if ((steps & 127) === 0 && performance.now() - sliceStart > 40) {
-            await sleep();               // keep the page responsive
-            sliceStart = performance.now();
-            if (stopFlag) break;
-        }
+      gm.step(cfg.SIM_STEP);
+      gm.gameTime += cfg.SIM_STEP;
+      steps++;
+      if ((steps & 255) === 0 && performance.now() - sliceStart >= 35) {
+        await sleep(); sliceStart = performance.now();
+        if (stopRequested) break;
+      }
     }
+    const interrupted = stopRequested && gm.isRunning;
     gm.stop();
-    const s = gm.telemetry.summary;
-
-    // End state, and a points decision if nobody was wiped out before the cap
-    let p1 = 0, p2 = 0;
-    for (const p of gm.planets) { if (p.owner === 1) p1++; else if (p.owner === 2) p2++; }
-    const sh1 = gm.frameStats.teamShips[1] || 0;
-    const sh2 = gm.frameStats.teamShips[2] || 0;
-    const timedOut = (winner === 0);   // only a wipe-out counts as a win; the cap is a draw
-    let or1 = 0, or2 = 0;              // ships sitting idle in orbit at the end
-    for (const sh of gm.ships) {
-        if (sh.dead || sh.state !== 'orbit') continue;
-        if (sh.owner === 1) or1++; else if (sh.owner === 2) or2++;
+    if (interrupted) return null;
+    const telemetry = gm.telemetry.summary;
+    const planets = { 1:0, 2:0 }, ships = { 1:0, 2:0 }, orbit = { 1:0, 2:0 };
+    for (const p of gm.planets) if (p.owner === 1 || p.owner === 2) planets[p.owner]++;
+    for (const ship of gm.ships) {
+      if (ship.dead) continue;
+      ships[ship.owner] = (ships[ship.owner] || 0) + 1;
+      if (ship.state === 'orbit') orbit[ship.owner] = (orbit[ship.owner] || 0) + 1;
     }
-    const zero = { attacks: 0, attackShips: 0, claims: 0, claimShips: 0, upgrades: 0 };
-    const a1 = gm.aiController1 ? { ...gm.aiController1.stats } : zero;
-    const a2 = gm.aiController2 ? { ...gm.aiController2.stats } : zero;
-    return { winner, timedOut, p1, p2, sh1, sh2, or1, or2, a1, a2,
-             secs: steps * cfg.SIM_STEP, t1: { ...s.team1 }, t2: { ...s.team2 } };
+    const events = gm.captureEvents || [];
+    const firstNeutral = { 1:null, 2:null };
+    for (const e of events) if (e.neutral && firstNeutral[e.team] === null) firstNeutral[e.team] = e.t;
+    const ai1 = gm.aiController1 ? gm.aiController1.stats : {};
+    const ai2 = gm.aiController2 ? gm.aiController2.stats : {};
+    return {
+      mapSlot, mapName:mapList[mapSlot-1].name, faction1:f1, faction2:f2, seed,
+      winner, draw:winner===0, seconds:steps*cfg.SIM_STEP,
+      team1:{...telemetry.team1, planets:planets[1], ships:ships[1], orbit:orbit[1], firstNeutral:firstNeutral[1], neutralCaptures:events.filter(e=>e.team===1&&e.neutral).length, ai:{...ai1}},
+      team2:{...telemetry.team2, planets:planets[2], ships:ships[2], orbit:orbit[2], firstNeutral:firstNeutral[2], neutralCaptures:events.filter(e=>e.team===2&&e.neutral).length, ai:{...ai2}}
+    };
+  } finally { Math.random = originalRandom; }
 }
-
-function addTeam(tot, t, secs, outcome, g, myPl, enPl, mySh, enSh, myOrbit, ai) {
-    tot.games++;
-    tot.secs += secs;
-    tot.spawned += t.shipsSpawned;
-    tot.kills += t.shipsKilled;
-    tot.lost += t.shipsLost;
-    tot.captures += t.planetsCaptured;
-    tot.upgrades += t.upgrades;
-    if (outcome === 'W') tot.wins++;
-    else if (outcome === 'L') tot.losses++;
-    else tot.ties++;
-    tot.attacks += ai.attacks; tot.attackShips += ai.attackShips;
-    tot.claims += ai.claims; tot.upgCmds += ai.upgrades;
-    if (g.timedOut) {
-        tot.toOrbit += myOrbit;
-        tot.timeouts++;
-        tot.toPlanets += myPl; tot.toEnemyPlanets += enPl;
-        tot.toShips += mySh;   tot.toEnemyShips += enSh;
-    }
+function addTeam(total, t, outcome) {
+  total.games++;
+  if (outcome==='W') total.wins++; else if (outcome==='L') total.losses++; else total.draws++;
+  total.seconds += t.seconds;
+  total.spawned += t.shipsSpawned; total.kills += t.shipsKilled; total.lost += t.shipsLost;
+  total.captures += t.planetsCaptured; total.neutralCaptures += t.neutralCaptures; total.upgrades += t.upgrades;
+  if (t.firstNeutral !== null) { total.firstNeutralTotal += t.firstNeutral; total.firstNeutralCount++; }
+  total.attacks += t.ai.attacks||0; total.attackShips += t.ai.attackShips||0;
+  total.claims += t.ai.claims||0; total.claimShips += t.ai.claimShips||0; total.upgradeCommands += t.ai.upgrades||0;
 }
-
-function record(f1, f2, g) {
-    const o1 = g.winner === 1 ? 'W' : g.winner === 2 ? 'L' : 'T';
-    const o2 = g.winner === 2 ? 'W' : g.winner === 1 ? 'L' : 'T';
-    addTeam(results.stats[f1], g.t1, g.secs, o1, g, g.p1, g.p2, g.sh1, g.sh2, g.or1, g.a1);
-    addTeam(results.stats[f2], g.t2, g.secs, o2, g, g.p2, g.p1, g.sh2, g.sh1, g.or2, g.a2);
-
-    const a = results.matrix[f1][f2], b = results.matrix[f2][f1];
-    a.n++; b.n++;
-    if (o1 === 'W') { a.w++; b.l++; }
-    else if (o1 === 'L') { a.l++; b.w++; }
-    else { a.t++; b.t++; }
-    results.games++;
+function record(g) {
+  matchRows.push(g);
+  const a = totals[g.faction1], b = totals[g.faction2];
+  addTeam(a,g.team1,g.winner===1?'W':g.winner===2?'L':'D');
+  addTeam(b,g.team2,g.winner===2?'W':g.winner===1?'L':'D');
+  const ab = matchups[g.faction1][g.faction2], ba = matchups[g.faction2][g.faction1];
+  for (const [m, won] of [[ab,g.winner===1],[ba,g.winner===2]]) { m.games++; if(g.winner===0)m.draws++; else if(won)m.wins++; else m.losses++; }
+  const key = `${g.mapSlot}|${g.faction1}|${g.faction2}`;
+  if (!mapStats[key]) mapStats[key] = { map:g.mapName, a:g.faction1, b:g.faction2, games:0, aWins:0, bWins:0, draws:0 };
+  const m = mapStats[key]; m.games++; if(g.winner===0)m.draws++; else if(g.winner===1)m.aWins++; else m.bWins++;
 }
-
-function buildReport() {
-    if (!results) return '';
-    const L = [];
-    L.push(`${meta}`);
-    L.push(`Games finished: ${results.games}`);
-    L.push('');
-    L.push('WIN % over decided games only (row vs column; ? = every game hit the cap)');
-    L.push('       ' + FIDS.map(f => short(f).padStart(5)).join(''));
-    for (const a of FIDS) {
-        let row = short(a).padEnd(7);
-        for (const b of FIDS) {
-            if (a === b) { row += '    -'; continue; }
-            const m = results.matrix[a][b];
-            row += (m.w + m.l) ? String(Math.round(100 * m.w / (m.w + m.l))).padStart(5) : '    ?';
-        }
-        L.push(row);
-    }
-    L.push('');
-    L.push('FACTION SUMMARY (averages per game)');
-    L.push('FAC   win%  avgSec  spawn/min   K/L  caps  upgr  timeouts  endPl(me/foe)  endShips(me/foe)');
-    for (const f of FIDS) {
-        const s = results.stats[f];
-        if (!s.games) continue;
-        const decided = s.wins + s.losses;
-        const winPct = decided ? String(Math.round(100 * s.wins / decided)) : '-';
-        const to = Math.max(1, s.timeouts);
-        const endPl = s.timeouts ? `${(s.toPlanets / to).toFixed(1)}/${(s.toEnemyPlanets / to).toFixed(1)}` : '-';
-        const endSh = s.timeouts ? `${Math.round(s.toShips / to)}/${Math.round(s.toEnemyShips / to)}` : '-';
-        const avgSec = Math.round(s.secs / s.games);
-        const spm = (s.spawned / Math.max(1, s.secs / 60)).toFixed(1);
-        const kl = (s.kills / Math.max(1, s.lost)).toFixed(2);
-        L.push(
-            short(f).padEnd(5) +
-            String(winPct).padStart(5) +
-            String(avgSec).padStart(8) +
-            spm.padStart(11) +
-            kl.padStart(7) +
-            (s.captures / s.games).toFixed(1).padStart(6) +
-            (s.upgrades / s.games).toFixed(1).padStart(6) +
-            String(s.timeouts).padStart(10) +
-            endPl.padStart(15) +
-            endSh.padStart(18)
-        );
-    }
-    L.push('');
-    L.push('');
-    L.push('AI BEHAVIOR (per game; idle% = share of own ships sitting in orbit at the cap, timeouts only)');
-    L.push('FAC   attacks  avgAtkSize  claims  upgCmds  idle%');
-    for (const f of FIDS) {
-        const s = results.stats[f];
-        if (!s.games) continue;
-        const idle = s.toShips ? Math.round(100 * s.toOrbit / s.toShips) + '%' : '-';
-        L.push(
-            short(f).padEnd(5) +
-            (s.attacks / s.games).toFixed(1).padStart(8) +
-            (s.attackShips / Math.max(1, s.attacks)).toFixed(1).padStart(12) +
-            (s.claims / s.games).toFixed(1).padStart(8) +
-            (s.upgCmds / s.games).toFixed(1).padStart(9) +
-            idle.padStart(7)
-        );
-    }
-    L.push('');
-    L.push('K/L = enemy ships killed / own ships lost. caps = planets captured. upgr = planet upgrades.');
-    L.push('Only a wipe-out counts as a win. Games that hit the cap are draws and are left out of win%.');
-    L.push('timeouts = games that hit the cap. endPl / endShips = my vs enemy at the cap (info only, not a result).');
-    return L.join('\n');
+function buildReport(meta, chosenFactions) {
+  const lines = [ 'SPACEWARS BALANCE TEST', meta, `Completed matches: ${matchRows.length}`, '', 'FACTION OVERVIEW (averages per match; win rate excludes draws)', 'Faction                  Win%   Draw%   Spawn/min   K/D   Planet caps   Neutral caps   Upgrades   First neutral'];
+  for (const id of chosenFactions) {
+    const s=totals[id], decided=s.wins+s.losses;
+    if(!s.games) continue;
+    lines.push(`${short(id).padEnd(24)} ${pct(s.wins,decided).padStart(6)} ${pct(s.draws,s.games).padStart(7)} ${average(s.spawned,s.seconds/60).padStart(10)} ${average(s.kills,s.lost,2).padStart(6)} ${average(s.captures,s.games).padStart(13)} ${average(s.neutralCaptures,s.games).padStart(14)} ${average(s.upgrades,s.games).padStart(10)} ${average(s.firstNeutralTotal,s.firstNeutralCount).padStart(14)}s`);
+  }
+  lines.push('', 'MATCHUP RESULTS (row faction perspective; includes draws)');
+  lines.push(`Map/faction matchup rows: ${Object.keys(mapStats).length}`);
+  for(const id of chosenFactions) for(const opp of chosenFactions) if(id!==opp) {
+    const m=matchups[id][opp]; if(!m.games)continue;
+    lines.push(`${short(id)} vs ${short(opp)}: ${m.wins}W / ${m.losses}L / ${m.draws}D (${pct(m.wins,m.wins+m.losses)} decided win rate)`);
+  }
+  lines.push('', 'MAP BREAKDOWN (each row is faction A vs B, with A/B wins and draws)');
+  for(const m of Object.values(mapStats)) lines.push(`${m.map}: ${short(m.a)} vs ${short(m.b)} — ${m.aWins} / ${m.bWins} / ${m.draws} (${m.games} games)`);
+  lines.push('', 'AI ACTIVITY (average commands per game)');
+  lines.push('Faction                  Claims   Claim ships   Attacks   Attack ships   Upgrade commands');
+  for(const id of chosenFactions){const s=totals[id];if(!s.games)continue;lines.push(`${short(id).padEnd(24)} ${average(s.claims,s.games).padStart(7)} ${average(s.claimShips,s.games).padStart(13)} ${average(s.attacks,s.games).padStart(9)} ${average(s.attackShips,s.games).padStart(15)} ${average(s.upgradeCommands,s.games).padStart(18)}`);}
+  lines.push('', 'K/D = enemy ships killed / own ships lost. First neutral = average seconds to first neutral capture, excluding matches with no neutral capture.');
+  lines.push('A draw means neither side was eliminated before the time limit. Results are simulation samples, not proof of balance.');
+  return lines.join('\n');
 }
-
-async function run() {
-    if (running) return;
-    running = true;
-    stopFlag = false;
-    results = freshResults();
-
-    AI_OPTS.countIncoming = $('inc').checked;
-    const mapVal = Number($('map').value);
-    const slots = mapVal === 0 ? registry.getAllMaps().map((m, i) => i + 1) : [mapVal];
-    const reps = Math.max(1, Number($('reps').value) || 1);
-    const cap = Math.max(60, Number($('cap').value) || 600);
-    meta = `Map: ${mapVal === 0 ? 'all' : mapVal} | games per side per pairing: ${reps} | cap: ${cap}s` +
-           ` | countIncoming: ${AI_OPTS.countIncoming} | test mode: ${FACTION_TEST_MODE} (MOU spawn mult ${FACTION_DATA.MOUNTAINBORN.spawnIntervalMult}, VES ${FACTION_DATA.VESPID.spawnIntervalMult})`;
-
-    const jobs = [];
-    for (const slot of slots) {
-        for (let i = 0; i < FIDS.length; i++) {
-            for (let j = i + 1; j < FIDS.length; j++) {
-                for (let r = 0; r < reps; r++) {
-                    jobs.push([slot, FIDS[i], FIDS[j]]);
-                    jobs.push([slot, FIDS[j], FIDS[i]]);   // swap sides to cancel side bias
-                }
-            }
-        }
-    }
-
-    const t0 = performance.now();
-    for (let k = 0; k < jobs.length && !stopFlag; k++) {
-        const [slot, f1, f2] = jobs[k];
-        $('status').textContent = `Game ${k + 1}/${jobs.length}: ${short(f1)} vs ${short(f2)} (map ${slot})`;
-        const g = await playGame(slot, f1, f2, cap);
-        if (stopFlag && g.winner === 0 && gm.isRunning === false && g.secs < cap) break;  // discard a half-played game
-        record(f1, f2, g);
-        if (k % 5 === 0) $('out').textContent = buildReport();
-        await sleep();
-    }
-    const secs = Math.round((performance.now() - t0) / 1000);
-    $('status').textContent = (stopFlag ? 'Stopped' : 'Done') + ` after ${secs}s.`;
-    $('out').textContent = buildReport();
-    running = false;
+function csvEscape(value){const s=String(value??'');return /[",\n]/.test(s)?`"${s.replace(/"/g,'""')}"`:s;}
+function buildCsv(){
+ const headers=['map_slot','map','seed','faction_1','faction_2','winner','duration_sec',...['team1','team2'].flatMap(t=>['ships_spawned','ships_lost','ships_killed','damage_dealt','damage_received','planets_captured','neutral_captures','upgrades','first_neutral_capture_sec','ending_planets','ending_ships','ending_orbit_ships'].map(x=>`${t}_${x}`))];
+ const rows=matchRows.map(g=>[g.mapSlot,g.mapName,g.seed,g.faction1,g.faction2,g.winner===0?'DRAW':g.winner===1?g.faction1:g.faction2,g.seconds,...[g.team1,g.team2].flatMap(t=>[t.shipsSpawned,t.shipsLost,t.shipsKilled,t.damageDealt,t.damageReceived,t.planetsCaptured,t.neutralCaptures,t.upgrades,t.firstNeutral,t.planets,t.ships,t.orbit])]);
+ return [headers,...rows].map(r=>r.map(csvEscape).join(',')).join('\n');
 }
-
-$('run').onclick = run;
-$('stop').onclick = () => { stopFlag = true; };
-$('copy').onclick = () => navigator.clipboard.writeText($('out').textContent);
+async function runTests(){
+ if(running)return;
+ const maps=selected($('maps')).map(Number), factions=selected($('factions'));
+ if(!maps.length||factions.length<2){$('status').textContent='Select at least one map and two factions.';return;}
+ const reps=safeNumber('reps',3,1,100), cap=safeNumber('cap',600,60,3600), baseSeed=safeNumber('seed',24680,0,2147483646);
+ const countIncoming=$('inc').checked; AI_OPTS.countIncoming=countIncoming;
+ const pairings=factions.length*(factions.length-1)/2, total=maps.length*pairings*reps*2;
+ totals=Object.fromEntries(factions.map(id=>[id,blankTeam()]));
+ matchups=Object.fromEntries(factions.map(a=>[a,Object.fromEntries(factions.filter(b=>b!==a).map(b=>[b,blankMatchup()]))]));
+ mapStats={}; matchRows=[]; running=true; stopRequested=false;
+ $('run').disabled=true; $('stop').disabled=false; $('copyReport').disabled=true; $('downloadCsv').disabled=true; $('out').textContent='Preparing tests…';
+ const meta=`Maps: ${maps.map(i=>mapList[i-1].name).join('; ')} | Factions: ${factions.join(', ')} | Repeats/side: ${reps} | Time cap: ${cap}s | Base seed: ${baseSeed} | Count incoming: ${countIncoming} | Test mode: ${FACTION_TEST_MODE}`;
+ let done=0, started=performance.now();
+ try{
+  outer: for(const map of maps) for(let i=0;i<factions.length;i++) for(let j=i+1;j<factions.length;j++) for(let r=0;r<reps;r++){
+   for(const [f1,f2,side] of [[factions[i],factions[j],0],[factions[j],factions[i],1]]){
+    if(stopRequested)break outer;
+    const seed=hashSeed(`${baseSeed}|${map}|${f1}|${f2}|${r}|${side}`);
+    $('status').textContent=`Match ${done+1}/${total}: ${short(f1)} vs ${short(f2)} — ${mapList[map-1].name}`;
+    const result=await playGame(map,f1,f2,cap,seed);
+    if(!result)break outer;
+    record(result); done++;
+    $('bar').style.width=`${100*done/total}%`;
+    if(done%3===0||done===total)$('out').textContent=buildReport(meta,factions);
+    await sleep();
+   }
+  }
+ }catch(error){console.error(error);$('status').textContent=`Simulator error: ${error.message}`;}
+ const elapsed=((performance.now()-started)/1000).toFixed(1);
+ reportText=buildReport(meta,factions); $('out').textContent=reportText;
+ if(!$('status').textContent.startsWith('Simulator error:')) $('status').textContent=`${stopRequested?'Stopped':'Finished'}: ${done}/${total} matches in ${elapsed}s.`;
+ $('bar').style.width=total?`${100*done/total}%`:'0%';
+ running=false; $('run').disabled=false; $('stop').disabled=true; $('copyReport').disabled=!matchRows.length; $('downloadCsv').disabled=!matchRows.length;
+}
+let totals={},matchups={},mapStats={};
+$('allMaps').onclick=()=>[...$('maps').options].forEach(o=>o.selected=true);
+$('oneMap').onclick=()=>[...$('maps').options].forEach((o,i)=>o.selected=i===0);
+$('run').onclick=runTests;
+$('stop').onclick=()=>{stopRequested=true;$('status').textContent='Stop requested — finishing the current match…';};
+$('copyReport').onclick=async()=>{try{await navigator.clipboard.writeText(reportText);$('status').textContent='Report copied.';}catch(e){$('status').textContent='Clipboard unavailable in this browser; select and copy the report manually.';}};
+$('downloadCsv').onclick=()=>{const blob=new Blob([buildCsv()],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='spacewars-balance-matches.csv';a.click();URL.revokeObjectURL(url);};
+fillSelectors();
 </script>
 </body>
 </html>
