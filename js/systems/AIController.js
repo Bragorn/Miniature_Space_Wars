@@ -3,7 +3,6 @@
 // so fog of war / difficulty levels can be added there later.
 // Switches for A/B testing AI changes (sim.html has a checkbox for these)
 const AI_OPTS = {
-    countIncoming: false,
     idleScore: 0.1   // how attractive "do nothing" is next to attacking or saving up
 };
 
@@ -151,7 +150,7 @@ class AIController {
         }
 
         const enemyOwner = target.owner !== 0 ? target.owner : (me === 1 ? 2 : 1);
-        const mine = this.combatPower(surplus + (AI_OPTS.countIncoming ? inbound : 0), me);
+        const mine = this.combatPower(surplus, me);
         const theirs = this.combatPower(defenders, enemyOwner);
         const r = Math.sqrt(mine / theirs);
         const r3 = r * r * r;

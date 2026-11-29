@@ -43,7 +43,6 @@ pre { margin: 0; white-space: pre; overflow: auto; max-height: 65vh; color: #d6d
       <label class="heading" for="reps">Repeats per side / matchup</label><input id="reps" type="number" min="1" max="100" value="1">
       <label class="heading" for="cap">Game time limit (seconds)</label><input id="cap" type="number" min="60" max="3600" step="60" value="600">
       <label class="heading" for="seed">Base random seed</label><input id="seed" type="number" min="0" max="2147483646" value="24680">
-      <label class="check"><input id="inc" type="checkbox"> AI counts incoming ships (variant)</label>
     </fieldset>
   </div>
   <div class="actions"><button id="run" class="primary">RUN TESTS</button><button id="stop" disabled>STOP AFTER CURRENT GAME</button><button id="copyReport" disabled>COPY REPORT</button><button id="downloadCsv" disabled>DOWNLOAD MATCH CSV</button></div>
@@ -202,13 +201,12 @@ async function runTests(){
  const maps=selected($('maps')).map(Number), factions=selected($('factions'));
  if(!maps.length||factions.length<2){$('status').textContent='Select at least one map and two factions.';return;}
  const reps=safeNumber('reps',3,1,100), cap=safeNumber('cap',600,60,3600), baseSeed=safeNumber('seed',24680,0,2147483646);
- const countIncoming=$('inc').checked; AI_OPTS.countIncoming=countIncoming;
  const pairings=factions.length*(factions.length-1)/2, total=maps.length*pairings*reps*2;
  totals=Object.fromEntries(factions.map(id=>[id,blankTeam()]));
  matchups=Object.fromEntries(factions.map(a=>[a,Object.fromEntries(factions.filter(b=>b!==a).map(b=>[b,blankMatchup()]))]));
  mapStats={}; matchRows=[]; running=true; stopRequested=false;
  $('run').disabled=true; $('stop').disabled=false; $('copyReport').disabled=true; $('downloadCsv').disabled=true; $('out').textContent='Preparing tests…';
- const meta=`Maps: ${maps.map(i=>mapList[i-1].name).join('; ')} | Factions: ${factions.join(', ')} | Repeats/side: ${reps} | Time cap: ${cap}s | Base seed: ${baseSeed} | Count incoming: ${countIncoming} | Test mode: ${FACTION_TEST_MODE}`;
+ const meta=`Maps: ${maps.map(i=>mapList[i-1].name).join('; ')} | Factions: ${factions.join(', ')} | Repeats/side: ${reps} | Time cap: ${cap}s | Base seed: ${baseSeed} | Test mode: ${FACTION_TEST_MODE}`;
  let done=0, started=performance.now();
  try{
   outer: for(const map of maps) for(let i=0;i<factions.length;i++) for(let j=i+1;j<factions.length;j++) for(let r=0;r<reps;r++){
