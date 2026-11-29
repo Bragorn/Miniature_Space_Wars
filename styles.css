@@ -79,6 +79,7 @@ html, body {
 }
 
 .hud-timer {
+    min-width: 5ch;
     line-height: 1;
     color: var(--c-text);
     letter-spacing: 1px;
@@ -103,6 +104,10 @@ html, body {
     background: var(--c-bg);
     border: 1px solid var(--c-line);
     cursor: pointer;
+}
+
+#btn-play-pause {
+    width: calc(5ch + 16px);   /* fits "Pause" and "Play", so the tab never resizes */
 }
 
 .hud-btn:hover {
@@ -213,7 +218,6 @@ html, body {
 
 /* Buttons: outlined, invert on hover */
 .menu-btn,
-.slot-btn,
 .arcade-toggle-btn,
 .arcade-arrow-btn {
     background: var(--c-bg);
@@ -223,7 +227,6 @@ html, body {
 }
 
 .menu-btn:hover,
-.slot-btn:hover,
 .arcade-toggle-btn:hover,
 .arcade-arrow-btn:hover {
     background: var(--c-text);
@@ -245,18 +248,6 @@ html, body {
     gap: 8px;
     width: 100%;
     margin-top: 4px;
-}
-
-.slot-btn {
-    width: 100%;
-    padding: var(--s1) var(--s2);
-    text-align: left;
-}
-
-.slot-btn.selected {
-    background: var(--c-text);
-    color: var(--c-bg);
-    border-color: var(--c-text);
 }
 
 /* ---- Match setup ---- */
@@ -309,12 +300,10 @@ html, body {
 }
 
 .matchup-center {
-    flex: 1.2;
+    flex: 0 0 auto;
     display: flex;
-    flex-direction: column;
     align-items: center;
-    justify-content: flex-start;
-    gap: 8px;
+    justify-content: center;
 }
 
 .vs-badge {
@@ -332,12 +321,54 @@ html, body {
     margin-bottom: var(--s2);
 }
 
-.slot-buttons-list {
+/* Map thumbnails: 5 across, a picture of the layout with the name underneath */
+.map-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: var(--s2);
+}
+
+.map-thumb {
     display: flex;
     flex-direction: column;
-    gap: var(--s1);
-    max-height: 150px;
-    overflow-y: auto;
+    min-width: 0;
+    background: var(--c-bg);
+    color: var(--c-text);
+    border: 1px solid var(--c-line);
+    cursor: pointer;
+}
+
+.map-thumb canvas {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+.map-thumb-name {
+    padding: var(--s1) var(--s2);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    border-top: 1px solid var(--c-line);
+}
+
+.map-thumb:hover .map-thumb-name,
+.map-thumb.selected .map-thumb-name {
+    background: var(--c-text);
+    color: var(--c-bg);
+}
+
+.map-thumb.selected {
+    outline: 1px solid var(--c-text);
+    outline-offset: 1px;
+}
+
+.map-description {
+    min-height: 2.8em;
+    margin-top: var(--s3);
+    color: var(--c-text);
+    line-height: 1.4;
 }
 
 /* Faction selector */

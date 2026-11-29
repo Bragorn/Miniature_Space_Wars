@@ -1,4 +1,8 @@
 class App {
+    static THUMB_W = 320;              // map thumbnail drawing size (shown smaller; 16:9 like the arena)
+    static THUMB_H = 180;
+    static THUMB_PLANET_SCALE = 1.4;   // planets drawn a bit larger than true size so they read at thumbnail size
+
     constructor() {
         this.canvas = document.getElementById('game');
         this.ctx = this.canvas.getContext('2d');
@@ -165,6 +169,8 @@ class App {
         const teamAway = document.querySelector('.team-away');
         teamAway.style.borderColor = f2.color;
         teamAway.querySelector('.team-header').style.color = f2.color;
+
+        this.drawMapThumbs();   // bases on the thumbnails use the team colors
     }
 
     openExitModal() {
@@ -250,18 +256,29 @@ class App {
         dataBtn.textContent = 'DATA (' + this.logger.count() + ')';
     }
 
+    // Map picker: one thumbnail per map, built once. Later calls only move the highlight.
+    // (Rebuilding them under the mouse made the hover sound fire on every click.)
     renderMapSlots() {
         const container = document.getElementById('slot-buttons');
+        const maps = this.registry.getAllMaps();
 
-        // Build the buttons once. Later calls only move the highlight.
-        // (Rebuilding them under the mouse made the hover sound fire on every click.)
         if (container.children.length === 0) {
-            this.registry.getAllMaps().forEach((map, idx) => {
+            maps.forEach((map, idx) => {
                 const slotNum = idx + 1;
                 const btn = document.createElement('button');
-                btn.className = 'slot-btn';
+                btn.className = 'map-thumb';
                 btn.dataset.slot = slotNum;
-                btn.innerText = `Map ${slotNum}: ${map.name}`;
+                btn.title = map.name;
+
+                const canvas = document.createElement('canvas');
+                canvas.width = App.THUMB_W;
+                canvas.height = App.THUMB_H;
+
+                const name = document.createElement('span');
+                name.className = 'map-thumb-name';
+                name.textContent = map.name;
+
+                btn.append(canvas, name);
                 btn.onclick = () => {
                     this.selectedSlotNum = slotNum;
                     this.renderMapSlots();
@@ -272,6 +289,60 @@ class App {
 
         for (const btn of container.children) {
             btn.classList.toggle('selected', Number(btn.dataset.slot) === this.selectedSlotNum);
+        }
+        document.getElementById('map-description').textContent = maps[this.selectedSlotNum - 1].description;
+        this.drawMapThumbs();
+    }
+
+    // Draws every map's real layout (same scaling as the match) in the two chosen faction colors
+    drawMapThumbs() {
+        const container = document.getElementById('slot-buttons');
+        if (container.children.length === 0) return;
+
+        const cfg = window.GAME_CONFIG;
+        const colors = {
+            0: NEUTRAL_FACTION.color,
+            1: FACTION_DATA[this.factionsList[this.p1FactionIndex]].color,
+            2: FACTION_DATA[this.factionsList[this.p2FactionIndex]].color
+        };
+        const planetR = Planet.DEFAULT_TIER_STATS[1].radius;
+
+        for (const btn of container.children) {
+            const slot = Number(btn.dataset.slot);
+            const canvas = btn.querySelector('canvas');
+            const g = canvas.getContext('2d');
+            const w = canvas.width, h = canvas.height;
+            const s = w / cfg.WORLD_WIDTH;
+
+            g.fillStyle = '#060912';
+            g.fillRect(0, 0, w, h);
+
+            // a few dim stars, the same ones every time for each map
+            let seed = slot * 7919 + 1337;
+            const rand = () => {
+                seed = (seed * 1664525 + 1013904223) >>> 0;
+                return seed / 4294967296;
+            };
+            for (let i = 0; i < 40; i++) {
+                g.fillStyle = `rgba(255,255,255,${0.1 + rand() * 0.25})`;
+                g.fillRect(Math.floor(rand() * w), Math.floor(rand() * h), 2, 2);
+            }
+
+            const planets = this.registry.getScaledMap(slot, cfg.WORLD_WIDTH, cfg.WORLD_HEIGHT).planets;
+            for (const p of planets) {
+                const x = p.x * s, y = p.y * s, r = planetR * s * App.THUMB_PLANET_SCALE;
+                g.fillStyle = colors[p.owner];
+                g.beginPath();
+                g.arc(x, y, r, 0, Math.PI * 2);
+                g.fill();
+                if (p.owner !== 0) {   // ring around each starting base
+                    g.strokeStyle = colors[p.owner];
+                    g.lineWidth = 2;
+                    g.beginPath();
+                    g.arc(x, y, r + 4, 0, Math.PI * 2);
+                    g.stroke();
+                }
+            }
         }
     }
 
