@@ -5,7 +5,7 @@ class Controls {
         this.gameManager = gameManager;
         this.playerOwner = playerOwner;
         this.enabled = true; // false in spectator mode
-        this.sendRatio = window.GAME_CONFIG.SEND_RATIOS[window.GAME_CONFIG.DEFAULT_SEND_INDEX];
+        this.halfSend = false;   // true while Shift is held (changes the drag line look)
 
         this.dragStartPlanet = null;
         this.isDragging = false;
@@ -54,24 +54,25 @@ class Controls {
 
         this.canvas.addEventListener('mousemove', (e) => {
             this.currentMousePos = this.getCanvasPos(e);
+            this.halfSend = e.shiftKey;
         });
 
-        window.addEventListener('mouseup', () => {
+        // Releasing the drag on another planet sends every orbiting ship, or half if Shift is held
+        window.addEventListener('mouseup', (e) => {
             if (this.enabled && this.isDragging && this.dragStartPlanet) {
                 const targetPlanet = this.getPlanetAtPos(this.currentMousePos);
                 if (targetPlanet && targetPlanet !== this.dragStartPlanet) {
-                    this.gameManager.dispatchFleet(this.dragStartPlanet, targetPlanet, this.sendRatio);
+                    const cfg = window.GAME_CONFIG;
+                    const ratio = e.shiftKey ? cfg.SEND_RATIO_SHIFT : cfg.SEND_RATIO;
+                    this.gameManager.dispatchFleet(this.dragStartPlanet, targetPlanet, ratio);
                 }
             }
             this.reset();
         });
 
-        window.addEventListener('keydown', (e) => {
-            if (!this.enabled) return;
-            const ratios = window.GAME_CONFIG.SEND_RATIOS;
-            const i = parseInt(e.key, 10) - 1;
-            if (i >= 0 && i < ratios.length) this.sendRatio = ratios[i];
-        });
+        // Shift can be pressed or released mid-drag, so the line look follows the key too
+        window.addEventListener('keydown', (e) => { if (e.key === 'Shift') this.halfSend = true; });
+        window.addEventListener('keyup', (e) => { if (e.key === 'Shift') this.halfSend = false; });
 
         this.canvas.addEventListener('dblclick', (e) => {
             if (!this.enabled) return;
@@ -91,7 +92,7 @@ class Controls {
             ctx.lineTo(this.currentMousePos.x, this.currentMousePos.y);
             ctx.strokeStyle = FactionManager.getColor(this.playerOwner, this.gameManager);
             ctx.lineWidth = 2.5;
-            ctx.setLineDash([8, 5]);
+            ctx.setLineDash(this.halfSend ? [2, 6] : [8, 5]);   // dotted = half send
             ctx.stroke();
             ctx.setLineDash([]);
         }

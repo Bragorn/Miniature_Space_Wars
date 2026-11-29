@@ -1,4 +1,5 @@
-// In-game HUD: top bar, ship counts, timer, speed buttons and the backtick dev panel.
+// In-game HUD: a small floating tab with the clock and the speed / pause / menu buttons,
+// plus the backtick dev panel (only when GAME_CONFIG.DEV_TOOLS is on).
 // It reads game state and shows it. It never changes the game, except through the speed buttons.
 class HUD {
     constructor(gameManager) {
@@ -13,15 +14,6 @@ class HUD {
             speed1: $('btn-speed-1'),
             speed2: $('btn-speed-2'),
             speed3: $('btn-speed-3'),
-            cardT1: $('hud-card-t1'),
-            cardT2: $('hud-card-t2'),
-            labelT1: $('hud-label-t1'),
-            labelT2: $('hud-label-t2'),
-            valT1: $('hud-val-t1'),
-            valT2: $('hud-val-t2'),
-            spmT1: $('hud-spm-t1'),
-            spmT2: $('hud-spm-t2'),
-            send: $('hud-send'),
             devPanel: $('dev-panel'),
             devT1: $('dev-t1'),
             devT2: $('dev-t2')
@@ -33,10 +25,12 @@ class HUD {
     bindButtons() {
         const gm = this.gm;
         const el = this.el;
-        el.playPause.onclick = () => gm.setSpeed(gm.gameSpeed === 0 ? 1 : 0);
-        el.speed1.onclick = () => gm.setSpeed(1);
-        el.speed2.onclick = () => gm.setSpeed(2);
-        el.speed3.onclick = () => gm.setSpeed(3);
+        // Buttons give up focus after a click, so the Space key can't "press" them a second time
+        const on = (btn, fn) => btn.addEventListener('click', () => { fn(); btn.blur(); });
+        on(el.playPause, () => gm.togglePause());
+        on(el.speed1, () => gm.setSpeed(1));
+        on(el.speed2, () => gm.setSpeed(2));
+        on(el.speed3, () => gm.setSpeed(3));
     }
 
     // Only touch the page when the text actually changed
@@ -55,19 +49,6 @@ class HUD {
 
     toggleDevPanel() {
         this.el.devPanel.classList.toggle('hidden');
-    }
-
-    // Team names and colors for the top bar (f1, f2 are entries from FACTION_DATA)
-    setFactions(f1, f2) {
-        const el = this.el;
-        el.cardT1.style.borderLeftColor = f1.color;
-        el.cardT2.style.borderRightColor = f2.color;
-        el.labelT1.textContent = f1.name.toUpperCase();
-        el.labelT1.style.color = f1.color;
-        el.labelT2.textContent = f2.name.toUpperCase();
-        el.labelT2.style.color = f2.color;
-        el.valT1.style.color = f1.color;
-        el.valT2.style.color = f2.color;
     }
 
     // Called every frame while a match is running
@@ -92,19 +73,6 @@ class HUD {
             el.speed3.classList.toggle('active', !paused && gm.gameSpeed === 3);
         }
 
-        // Ship counts and spawns per minute
-        this.setText(el.valT1, String(gm.frameStats.teamShips[1] || 0));
-        this.setText(el.valT2, String(gm.frameStats.teamShips[2] || 0));
-
-        const durationMins = Math.max(0.05, gm.gameTime / 60);
-        const t1Spawned = gm.telemetry.summary.team1.shipsSpawned;
-        const t2Spawned = gm.telemetry.summary.team2.shipsSpawned;
-        this.setText(el.spmT1, (t1Spawned / durationMins).toFixed(1));
-        this.setText(el.spmT2, (t2Spawned / durationMins).toFixed(1));
-
-        const c = gm.controls;
-        this.setText(el.send, c.enabled ? Math.round(c.sendRatio * 100) + '%' : '--');
-
         this.updateDevPanel();
     }
 
@@ -112,13 +80,14 @@ class HUD {
         const gm = this.gm;
         if (this.el.devPanel.classList.contains('hidden')) return;
 
+        const durationMins = Math.max(0.05, gm.gameTime / 60);
         const fill = (el, teamId, ai) => {
             const t = gm.telemetry.summary['team' + teamId];
             const planets = gm.planets.filter(p => p.owner === teamId).length;
             el.innerHTML =
                 `<div>AI: ${ai ? ai.currentState : 'HUMAN_PLAYER'}</div>` +
-                `<div>PLANETS: ${planets}</div>` +
-                `<div>SPAWNED: ${t.shipsSpawned}</div>` +
+                `<div>PLANETS: ${planets}  SHIPS: ${gm.frameStats.teamShips[teamId] || 0}</div>` +
+                `<div>SPAWNED: ${t.shipsSpawned}  SPM: ${(t.shipsSpawned / durationMins).toFixed(1)}</div>` +
                 `<div>KILLS: ${t.shipsKilled}  LOST: ${t.shipsLost}</div>` +
                 `<div>DMG OUT: ${Math.round(t.damageDealt)}  IN: ${Math.round(t.damageReceived)}</div>` +
                 `<div>CAPTURES: ${t.planetsCaptured}  UPGRADES: ${t.upgrades}</div>`;

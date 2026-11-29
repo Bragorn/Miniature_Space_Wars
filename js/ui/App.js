@@ -41,9 +41,7 @@ class App {
             this.showMatchSetup();
         });
 
-        window.addEventListener('keydown', (e) => {
-            if (e.key === '`') this.hud.toggleDevPanel();
-        });
+        window.addEventListener('keydown', (e) => this.onKeyDown(e));
 
         // UI sounds: hover plays when the mouse really moves onto a button, click plays on press.
         // A button that appears under a stationary mouse (new screen, popup) also fires mouseover,
@@ -92,10 +90,41 @@ class App {
             this.closeExitModal();
             this.showMatchSetup();
         });
-        $('btn-exit-no').addEventListener('click', () => {
-            this.closeExitModal();
-            window.gameManager.setSpeed(this.speedBeforeExit);
-        });
+        $('btn-exit-no').addEventListener('click', () => this.resumeFromExitModal());
+    }
+
+    // Keyboard: 1/2/3 = speed, Space = pause / play, Esc = menu (Esc again = back to the game),
+    // backtick = dev panel (only when DEV_TOOLS is on)
+    onKeyDown(e) {
+        const cfg = window.GAME_CONFIG;
+        const gm = window.gameManager;
+
+        if (e.key === '`') {
+            if (cfg.DEV_TOOLS) this.hud.toggleDevPanel();
+            return;
+        }
+        if (this.state !== 'GAME' || e.repeat) return;
+
+        const exitOpen = !document.getElementById('exit-confirm-modal').classList.contains('hidden');
+        if (e.key === 'Escape') {
+            e.preventDefault();
+            if (exitOpen) this.resumeFromExitModal();
+            else if (gm.isRunning) this.openExitModal();
+            return;
+        }
+        if (exitOpen || !gm.isRunning) return;
+
+        if (e.key === ' ') {
+            e.preventDefault();
+            gm.togglePause();
+        } else if (e.key === '1' || e.key === '2' || e.key === '3') {
+            gm.setSpeed(Number(e.key));
+        }
+    }
+
+    resumeFromExitModal() {
+        this.closeExitModal();
+        window.gameManager.setSpeed(this.speedBeforeExit);
     }
 
     cycleFaction(teamNum, direction) {
@@ -216,7 +245,9 @@ class App {
         this.updateArcadeFactionDisplays();
         this.updateMenuFactionTheme();
         this.renderMapSlots();
-        document.getElementById('btn-export-data').textContent = 'DATA (' + this.logger.count() + ')';
+        const dataBtn = document.getElementById('btn-export-data');
+        dataBtn.classList.toggle('hidden', !window.GAME_CONFIG.DEV_TOOLS);   // DATA export is dev-only
+        dataBtn.textContent = 'DATA (' + this.logger.count() + ')';
     }
 
     renderMapSlots() {
@@ -256,7 +287,6 @@ class App {
         document.getElementById('game-over-modal').classList.add('hidden');
         document.getElementById('menu-match-setup').style.display = 'none';
 
-        this.hud.setFactions(FACTION_DATA[playerFaction], FACTION_DATA[enemyFaction]);
         this.hud.show();
         Viewport.update(this.canvas);
 

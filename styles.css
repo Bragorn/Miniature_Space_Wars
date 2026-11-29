@@ -31,7 +31,7 @@
     padding: 0;
     user-select: none;
     font-family: 'OCR-A', monospace;
-    font-size: 11px;
+    font-size: 9px;
     font-weight: normal;
 }
 
@@ -57,68 +57,25 @@ html, body {
     display: none !important;
 }
 
-/* ================= HUD BAR ================= */
+/* ================= HUD (small floating tab) ================= */
 .hud-top-center {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
+    width: fit-content;
+    margin: 0 auto;   /* centers the tab without a transform, so the dev panel can stay fixed to the window */
     z-index: 100;
     pointer-events: auto;
 
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    display: flex;
     align-items: center;
     gap: var(--s3);
     padding: var(--s2) var(--s3);
 
     background: var(--c-bg);
-    border-bottom: 1px solid var(--c-line);
-}
-
-.hud-team-card {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.hud-team-card.t1 {
-    padding-left: var(--s2);
-    border-left: 1px solid var(--c-line);   /* JS recolors to faction */
-    text-align: left;
-}
-
-.hud-team-card.t2 {
-    padding-right: var(--s2);
-    border-right: 1px solid var(--c-line);  /* JS recolors to faction */
-    text-align: right;
-}
-
-.hud-card-header {
-    color: var(--c-text);                   /* JS sets faction color inline */
-    letter-spacing: 1px;
-}
-
-.hud-card-body {
-    display: flex;
-    gap: var(--s3);
-}
-
-.hud-team-card.t2 .hud-card-body {
-    justify-content: flex-end;
-}
-
-.hud-ship-val {
-    color: var(--c-text);
-}
-
-.hud-center-cluster {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: var(--s2);
-    min-width: 0;
+    border: 1px solid var(--c-line);
+    border-top: none;
 }
 
 .hud-timer {
@@ -247,7 +204,7 @@ html, body {
 #menu-title h2,
 .menu-title {
     color: var(--c-text);
-    letter-spacing: 1px;
+    letter-spacing: 2px;
 }
 
 .menu-title {

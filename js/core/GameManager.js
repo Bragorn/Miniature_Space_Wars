@@ -29,6 +29,7 @@ class GameManager {
         this.captureEvents = [];
         this.accumulator = 0;
         this.gameSpeed = window.GAME_CONFIG.DEFAULT_SPEED;
+        this.speedBeforePause = 1;
 
         this.onGameOver = null; // the UI sets this to show the game-over popup
     }
@@ -43,6 +44,16 @@ class GameManager {
 
     setSpeed(speed) {
         this.gameSpeed = speed;
+    }
+
+    // Pause / play. Playing again returns to the speed you had before pausing.
+    togglePause() {
+        if (this.gameSpeed === 0) {
+            this.setSpeed(this.speedBeforePause || 1);
+        } else {
+            this.speedBeforePause = this.gameSpeed;
+            this.setSpeed(0);
+        }
     }
 
     start(mapData, team1FactionKey, team2FactionKey, gameMode = 'PLAYER_VS_CPU') {
@@ -85,6 +96,7 @@ class GameManager {
         this.firstCapture = null;
         this.captureEvents = [];
         this.accumulator = 0;
+        this.speedBeforePause = 1;
         this.telemetry.reset();
     }
 

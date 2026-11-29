@@ -7,9 +7,8 @@ const Viewport = {
         const cssH = window.innerHeight;
         this.dpr = window.devicePixelRatio || 1;
 
-        // Reserve room under the HUD bar while it is visible, so it never covers the map
-        const hud = document.getElementById('hud-top-center');
-        this.insetTop = (hud && !hud.classList.contains('hidden')) ? hud.offsetHeight : 0;
+        // The HUD is a small floating tab now, so the map uses the full window height
+        this.insetTop = 0;
 
         canvas.width = Math.round(cssW * this.dpr);
         canvas.height = Math.round(cssH * this.dpr);

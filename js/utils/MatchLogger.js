@@ -50,6 +50,7 @@ class MatchLogger {
     // ---------- recording ----------
     begin(gm, mapName) {
         if (this.active) this.finish('abandoned');
+        if (!window.GAME_CONFIG.DEV_TOOLS) return;   // public build: nothing is recorded
         this.gm = gm;
         this.active = {
             v: window.GAME_CONFIG.VERSION,
