@@ -183,7 +183,7 @@ class Renderer {
             lines.push(`Upg: ${Math.floor(planet.upgradeProgress)}/${upgCost}`);
         }
 
-        const fontSize = 9;
+        const fontSize = 9; // Temp Planet info overlay data
         const lineHeight = 11;
         const startY = sy - (lines.length * lineHeight) / 2 + fontSize / 2;
 

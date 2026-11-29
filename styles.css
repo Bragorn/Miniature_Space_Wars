@@ -31,7 +31,7 @@
     padding: 0;
     user-select: none;
     font-family: 'OCR-A', monospace;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: normal;
 }
 
@@ -247,7 +247,7 @@ html, body {
 #menu-title h2,
 .menu-title {
     color: var(--c-text);
-    letter-spacing: 2px;
+    letter-spacing: 1px;
 }
 
 .menu-title {
