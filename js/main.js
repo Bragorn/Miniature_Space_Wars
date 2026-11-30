@@ -11,3 +11,4 @@ window.addEventListener('resize', setupCanvas);
 window.gameManager = new GameManager();
 
 AudioManager.init();
+Settings.load();   // saved volumes

@@ -19,7 +19,7 @@
             <button id="btn-speed-1" class="hud-btn active" title="Speed 1X (key 1)">1X</button>
             <button id="btn-speed-2" class="hud-btn" title="Speed 2X (key 2)">2X</button>
             <button id="btn-speed-3" class="hud-btn" title="Speed 3X (key 3)">3X</button>
-            <button id="btn-esc-menu" class="hud-btn hud-btn-esc" title="Menu (Esc)">ESC</button>
+            <button id="btn-esc-menu" class="hud-btn hud-btn-esc" title="Menu (Esc)">MENU</button>
         </div>
 
         <!-- Dev panel: only works when DEV_TOOLS is true in config.js -->
@@ -32,13 +32,67 @@
         </div>
     </div>
 
-    <!-- ESC Exit Confirmation Popup Modal -->
-    <div id="exit-confirm-modal" class="hidden">
-        <p>Warning game will not be saved. Confirm Exit?</p>
-        <div class="exit-modal-actions">
-            <button id="btn-exit-yes" class="menu-btn">Yes</button>
-            <button id="btn-exit-no" class="menu-btn">No</button>
+    <!-- Pause menu (MENU button or Esc) -->
+    <div id="pause-modal" class="hidden">
+        <div id="pause-main">
+            <h2 class="modal-title">PAUSED</h2>
+            <div class="pause-actions">
+                <button id="btn-pause-resume" class="menu-btn btn-primary">RESUME</button>
+                <button id="btn-pause-howto" class="menu-btn">HOW TO PLAY</button>
+                <button id="btn-pause-settings" class="menu-btn">SETTINGS</button>
+                <button id="btn-pause-quit" class="menu-btn">QUIT MATCH</button>
+            </div>
         </div>
+        <div id="pause-confirm" class="hidden">
+            <p>Warning game will not be saved. Confirm Exit?</p>
+            <div class="exit-modal-actions">
+                <button id="btn-exit-yes" class="menu-btn">Yes</button>
+                <button id="btn-exit-no" class="menu-btn">No</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- How to play: opens by itself the first time the match setup screen is shown -->
+    <div id="howto-modal" class="hidden">
+        <h2 class="modal-title">HOW TO PLAY</h2>
+        <svg class="howto-diagram" width="260" height="56" viewBox="0 0 260 56" aria-hidden="true">
+            <circle cx="30" cy="28" r="14" fill="#36C7FF"/>
+            <circle cx="230" cy="28" r="14" fill="#FFFFFF"/>
+            <line x1="48" y1="28" x2="198" y2="28" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="8 5"/>
+            <polygon points="198,22 212,28 198,34" fill="#FFFFFF"/>
+        </svg>
+        <p class="howto-goal">Win by wiping out the enemy: capture their planets and destroy their ships. Planets build ships on their own. White planets are unclaimed, so land ships on them to claim them.</p>
+        <div class="howto-controls">
+            <span class="howto-key">DRAG</span><span>Drag from your planet to another to send all its ships</span>
+            <span class="howto-key">SHIFT + DRAG</span><span>Hold Shift as you release to send half</span>
+            <span class="howto-key">DOUBLE-CLICK</span><span>Double-click your planet to upgrade or repair it</span>
+            <span class="howto-key">1 2 3</span><span>Game speed</span>
+            <span class="howto-key">SPACE</span><span>Pause or play</span>
+            <span class="howto-key">ESC</span><span>Menu</span>
+        </div>
+        <p class="howto-tips">Upgraded planets build ships faster and take more damage.<br>Ships fight on their own when an enemy is in range.</p>
+        <button id="btn-howto-close" class="menu-btn btn-primary">GOT IT</button>
+    </div>
+
+    <!-- Settings popup (title screen and pause menu). Each data-setting row is a volume saved by Settings.js -->
+    <div id="settings-modal" class="hidden">
+        <h2 class="modal-title">SETTINGS</h2>
+        <div class="setting-row">
+            <label for="set-master">MASTER VOLUME</label>
+            <input id="set-master" type="range" min="0" max="100" step="5" data-setting="master">
+            <span class="setting-val">80%</span>
+        </div>
+        <div class="setting-row">
+            <label for="set-sfx">EFFECTS VOLUME</label>
+            <input id="set-sfx" type="range" min="0" max="100" step="5" data-setting="sfx">
+            <span class="setting-val">100%</span>
+        </div>
+        <div class="setting-row">
+            <label for="set-ui">INTERFACE VOLUME</label>
+            <input id="set-ui" type="range" min="0" max="100" step="5" data-setting="ui">
+            <span class="setting-val">100%</span>
+        </div>
+        <button id="btn-settings-close" class="menu-btn btn-primary">DONE</button>
     </div>
 
     <!-- Game Over Modal -->
@@ -57,9 +111,15 @@
         <div id="menu-match-setup" class="menu-card menu-setup-card" style="display: none;">
             <div class="setup-header-row">
                 <h2 class="menu-title">MATCH SETUP</h2>
-                <div class="mode-select-box">
-                    <span>MODE:</span>
-                    <button id="btn-toggle-gamemode" class="arcade-toggle-btn">PLAYER VS CPU</button>
+                <div class="setup-header-right">
+                    <div class="mode-select-box">
+                        <span>MODE:</span>
+                        <button id="btn-toggle-gamemode" class="arcade-toggle-btn">PLAYER VS CPU</button>
+                    </div>
+                    <div class="setup-tools">
+                        <button id="btn-setup-howto" class="arcade-toggle-btn">HOW TO PLAY</button>
+                        <button id="btn-setup-settings" class="arcade-toggle-btn">SETTINGS</button>
+                    </div>
                 </div>
             </div>
 
@@ -129,6 +189,7 @@
 
     <!-- core, utils, ui -->
     <script src="js/core/AudioManager.js"></script>
+    <script src="js/core/Settings.js"></script>
     <script src="js/utils/TelemetryCollector.js"></script>
     <script src="js/utils/MatchLogger.js"></script>
     <script src="js/core/GameManager.js"></script>

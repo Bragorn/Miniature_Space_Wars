@@ -87,36 +87,59 @@ class App {
             }
         });
 
-        // In-Game ESC Exit Menu Bindings
-        $('btn-esc-menu').addEventListener('click', () => this.openExitModal());
+        // Pause menu (MENU button / Esc) and settings
+        $('btn-esc-menu').addEventListener('click', () => this.openPauseMenu());
+        $('btn-pause-resume').addEventListener('click', () => this.resumeFromPause());
+        $('btn-pause-settings').addEventListener('click', () => this.openSettings());
+        $('btn-pause-quit').addEventListener('click', () => this.showQuitConfirm(true));
+        $('btn-exit-no').addEventListener('click', () => this.showQuitConfirm(false));
         $('btn-exit-yes').addEventListener('click', () => {
             this.logger.finish('abandoned');
-            this.closeExitModal();
+            this.closePauseMenu();
             this.showMatchSetup();
         });
-        $('btn-exit-no').addEventListener('click', () => this.resumeFromExitModal());
+        $('btn-pause-howto').addEventListener('click', () => this.openHowTo());
+        $('btn-setup-settings').addEventListener('click', () => this.openSettings());
+        $('btn-setup-howto').addEventListener('click', () => this.openHowTo());
+        $('btn-howto-close').addEventListener('click', () => this.closeHowTo());
+        $('btn-settings-close').addEventListener('click', () => this.closeSettings());
+        this.bindSettingSliders();
     }
 
-    // Keyboard: 1/2/3 = speed, Space = pause / play, Esc = menu (Esc again = back to the game),
+    isOpen(id) {
+        return !document.getElementById(id).classList.contains('hidden');
+    }
+
+    // Keyboard: 1/2/3 = speed, Space = pause / play, Esc = pause menu (Esc again = back to the game),
     // backtick = dev panel (only when DEV_TOOLS is on)
     onKeyDown(e) {
         const cfg = window.GAME_CONFIG;
         const gm = window.gameManager;
+        if (e.repeat) return;
 
+        // Esc closes the how-to-play / settings popups first, wherever they were opened from
+        if (e.key === 'Escape') {
+            if (this.isOpen('howto-modal')) { e.preventDefault(); this.closeHowTo(); return; }
+            if (this.isOpen('settings-modal')) { e.preventDefault(); this.closeSettings(); return; }
+        }
         if (e.key === '`') {
             if (cfg.DEV_TOOLS) this.hud.toggleDevPanel();
             return;
         }
-        if (this.state !== 'GAME' || e.repeat) return;
+        if (this.state !== 'GAME') return;
 
-        const exitOpen = !document.getElementById('exit-confirm-modal').classList.contains('hidden');
+        const pauseOpen = this.isOpen('pause-modal');
         if (e.key === 'Escape') {
             e.preventDefault();
-            if (exitOpen) this.resumeFromExitModal();
-            else if (gm.isRunning) this.openExitModal();
+            if (pauseOpen) {
+                if (this.isOpen('pause-confirm')) this.showQuitConfirm(false);
+                else this.resumeFromPause();
+            } else if (gm.isRunning) {
+                this.openPauseMenu();
+            }
             return;
         }
-        if (exitOpen || !gm.isRunning) return;
+        if (pauseOpen || !gm.isRunning) return;
 
         if (e.key === ' ') {
             e.preventDefault();
@@ -126,9 +149,76 @@ class App {
         }
     }
 
-    resumeFromExitModal() {
-        this.closeExitModal();
+    // ---------- pause menu ----------
+    openPauseMenu() {
+        if (this.isOpen('pause-modal')) return;
+
+        this.speedBeforeExit = window.gameManager.gameSpeed;
+        window.gameManager.setSpeed(0);   // auto-pause
+
+        document.getElementById('hud-top-center').inert = true;   // lock the HUD
+        document.getElementById('pause-modal').classList.remove('hidden');
+        this.showQuitConfirm(false);
+    }
+
+    closePauseMenu() {
+        document.getElementById('pause-modal').classList.add('hidden');
+        document.getElementById('hud-top-center').inert = false;   // unlock the HUD
+    }
+
+    resumeFromPause() {
+        this.closePauseMenu();
         window.gameManager.setSpeed(this.speedBeforeExit);
+        if (document.activeElement) document.activeElement.blur();
+    }
+
+    // true = "Confirm Exit?" view, false = the normal pause menu view
+    showQuitConfirm(show) {
+        document.getElementById('pause-main').classList.toggle('hidden', show);
+        document.getElementById('pause-confirm').classList.toggle('hidden', !show);
+        const focusId = show ? 'btn-exit-no' : 'btn-pause-resume';   // safe default for Enter/Space
+        document.getElementById(focusId).focus();
+    }
+
+    // ---------- how to play ----------
+    openHowTo() {
+        document.getElementById('howto-modal').classList.remove('hidden');
+        document.getElementById('btn-howto-close').focus();
+    }
+
+    closeHowTo() {
+        document.getElementById('howto-modal').classList.add('hidden');
+        if (document.activeElement) document.activeElement.blur();
+    }
+
+    // ---------- settings ----------
+    bindSettingSliders() {
+        for (const input of document.querySelectorAll('#settings-modal [data-setting]')) {
+            const key = input.dataset.setting;
+            input.addEventListener('input', () => {
+                Settings.set(key, Number(input.value) / 100);
+                this.showSettingValue(input);
+            });
+            input.addEventListener('change', () => AudioManager.play(Settings.PREVIEW[key]));   // hear it on release
+        }
+    }
+
+    showSettingValue(input) {
+        input.parentElement.querySelector('.setting-val').textContent = input.value + '%';
+    }
+
+    openSettings() {
+        for (const input of document.querySelectorAll('#settings-modal [data-setting]')) {
+            input.value = Math.round(Settings.values[input.dataset.setting] * 100);
+            this.showSettingValue(input);
+        }
+        document.getElementById('settings-modal').classList.remove('hidden');
+        document.getElementById('btn-settings-close').focus();
+    }
+
+    closeSettings() {
+        document.getElementById('settings-modal').classList.add('hidden');
+        if (document.activeElement) document.activeElement.blur();
     }
 
     cycleFaction(teamNum, direction) {
@@ -173,18 +263,6 @@ class App {
         this.drawMapThumbs();   // bases on the thumbnails use the team colors
     }
 
-    openExitModal() {
-        const modal = document.getElementById('exit-confirm-modal');
-        if (!modal.classList.contains('hidden')) return; // already open
-
-        this.speedBeforeExit = window.gameManager.gameSpeed;
-        window.gameManager.setSpeed(0); // Auto-pause
-
-        document.getElementById('hud-top-center').inert = true; // lock the HUD
-        modal.classList.remove('hidden');
-        document.getElementById('btn-exit-no').focus();         // safe default for Enter/Space
-    }
-
     // Game-over popup (the sim calls this through gameManager.onGameOver)
     showGameOver(winningTeam) {
         this.logger.finish('finished', winningTeam);
@@ -213,11 +291,6 @@ class App {
         modal.classList.remove('hidden');
     }
 
-    closeExitModal() {
-        document.getElementById('exit-confirm-modal').classList.add('hidden');
-        document.getElementById('hud-top-center').inert = false; // unlock the HUD
-    }
-
     clearScreen() {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     }
@@ -230,7 +303,9 @@ class App {
 
         this.hud.hide();
         Viewport.update(this.canvas);
-        document.getElementById('exit-confirm-modal').classList.add('hidden');
+        this.closePauseMenu();
+        this.closeSettings();
+        this.closeHowTo();
 
         document.getElementById('menu-title').style.display = 'block';
         document.getElementById('menu-match-setup').style.display = 'none';
@@ -254,6 +329,11 @@ class App {
         const dataBtn = document.getElementById('btn-export-data');
         dataBtn.classList.toggle('hidden', !window.GAME_CONFIG.DEV_TOOLS);   // DATA export is dev-only
         dataBtn.textContent = 'DATA (' + this.logger.count() + ')';
+
+        if (!Settings.hasSeen('howto')) {   // first visit: show the controls once
+            Settings.markSeen('howto');
+            this.openHowTo();
+        }
     }
 
     // Map picker: one thumbnail per map, built once. Later calls only move the highlight.
