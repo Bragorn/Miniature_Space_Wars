@@ -31,7 +31,7 @@
     padding: 0;
     user-select: none;
     font-family: 'OCR-A', monospace;
-    font-size: 9px;
+    font-size: 11px;
     font-weight: normal;
 }
 
@@ -98,7 +98,7 @@ html, body {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 16px;
+    height: 20px;
     padding: 0 var(--s2);
     color: var(--c-text);
     background: var(--c-bg);
@@ -133,7 +133,6 @@ html, body {
 /* ================= POPUPS ================= */
 #pause-modal,
 #settings-modal,
-#howto-modal,
 #game-over-modal {
     position: absolute;
     top: 50%;
@@ -147,19 +146,15 @@ html, body {
 
 #pause-modal {
     z-index: 300;
-    width: 288px;
+    width: 320px;
 }
 
 #settings-modal {
     z-index: 400;   /* above the pause menu */
-    width: 324px;
+    width: 360px;
 }
 
-#howto-modal {
-    z-index: 400;
-    width: 460px;
-    max-width: 94vw;
-}
+
 
 #game-over-modal {
     z-index: 100;
@@ -204,8 +199,7 @@ html, body {
 
 /* Popups block everything behind them (HUD buttons, canvas drags) */
 #pause-modal::before,
-#settings-modal::before,
-#howto-modal::before {
+#settings-modal::before {
     content: '';
     position: absolute;
     inset: -200vmax;
@@ -267,17 +261,46 @@ input[type=range]::-moz-range-thumb {
 }
 
 /* ---- How to play ---- */
+#howto-modal {
+    position: fixed;
+    inset: 0;
+    z-index: 400;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: rgba(0, 0, 0, 0.5);   /* dims and blocks everything behind */
+}
+
+.howto-card {
+    width: 500px;
+    max-width: 94vw;
+    max-height: 94vh;
+    overflow-y: auto;
+    padding: var(--s4);
+    text-align: center;
+    background: var(--c-bg);
+    border: 1px solid var(--c-line-hi);
+}
+
 .howto-diagram {
     display: block;
     margin: 0 auto var(--s3);
 }
 
 .howto-goal,
-.howto-tips {
+.howto-list {
     color: var(--c-text);
     line-height: 1.5;
     text-align: left;
     margin-bottom: var(--s3);
+}
+
+.howto-list {
+    list-style: none;
+}
+
+.howto-list li::before {
+    content: '- ';
 }
 
 .howto-controls {
@@ -300,7 +323,7 @@ input[type=range]::-moz-range-thumb {
     border: 1px solid var(--c-line);
 }
 
-#howto-modal .menu-btn {
+.howto-card .menu-btn {
     margin-top: var(--s2);
 }
 
@@ -525,6 +548,11 @@ input[type=range]::-moz-range-thumb {
     padding: 3px 10px;
 }
 
+/* Mode button keeps one width for both labels, so MODE: and the buttons beside it never jump */
+#btn-toggle-gamemode {
+    width: calc(22ch + 24px);   /* "SPECTATOR (CPU VS CPU)" is the longest label */
+}
+
 .arcade-faction-name {
     flex: 1;
     color: var(--c-text);
@@ -557,5 +585,5 @@ input[type=range]::-moz-range-thumb {
 
 .dev-col {
     min-width: 150px;
-    line-height: 12px;
+    line-height: 14px;
 }

@@ -38,13 +38,16 @@ class Renderer {
             ctx.arc(planet.x, planet.y, planet.radius + ATMOSPHERE_HEIGHT, 0, Math.PI * 2);
             ctx.fill();
 
-            // Planet body (a freshly claimed neutral keeps its old color while the new color wipes in)
-            const wiping = planet.owner !== 0 && planet.captureFromNeutral && planet.captureWaveAge < CAPTURE_WAVE_SECONDS;
+            // Planet body
             ctx.beginPath();
             ctx.arc(planet.x, planet.y, planet.radius, 0, Math.PI * 2);
-            ctx.fillStyle = wiping ? FactionManager.getColor(0, gameManager) : color;
+            ctx.fillStyle = color;
             ctx.fill();
-            if (wiping) this.drawColorWipe(planet, color, planet.captureWaveAge / CAPTURE_WAVE_SECONDS);
+
+            // Claiming a neutral: the leading team's color grows out from the center as ships land
+            if (planet.owner === 0 && planet.claimShown > 0.005 && planet.claimDisplayOwner !== 0) {
+                this.drawColorWipe(planet, FactionManager.getColor(planet.claimDisplayOwner, gameManager), planet.claimShown / 2);
+            }
 
             // Takeover: the attacker's color creeps in from the rim as HP drops
             if (planet.owner !== 0 && planet.lastAttacker !== 0 && planet.lastAttacker !== planet.owner && planet.damageShown > 0.01) {
@@ -63,7 +66,7 @@ class Renderer {
         }
     }
 
-    // The new owner's color spreading from the center to the rim, riding just behind the wave's leading edge
+    // A color spreading from the center to the rim (u = 0.5 means fully covered), with a soft edge
     drawColorWipe(planet, color, u) {
         const ctx = this.ctx;
         const rgb = this.hexToRgb(color);
@@ -163,10 +166,10 @@ class Renderer {
         }
     }
 
-    // One planet: the claim bar if neutral, the text lines if owned
+    // One planet: the claim number if neutral, the text lines if owned
     drawPlanetInfo(planet, gameManager, sx, sy) {
         if (planet.owner === 0) {
-            this.drawClaimBar(planet, gameManager, sx, sy);
+            this.drawClaimCount(planet, sx, sy);
             return;
         }
 
@@ -198,30 +201,19 @@ class Renderer {
         ctx.restore();
     }
 
-    // Neutral planets: a tug-of-war bar. Team 1 fills from the left, team 2 from the right.
-    drawClaimBar(planet, gameManager, sx, sy) {
+    // Neutral planets: one number, the ships the leading team still has to land to claim it.
+    // Once it is claimed, the planet shows its normal info lines instead.
+    drawClaimCount(planet, sx, sy) {
+        if (planet.claimOwner === 0) return;
         const ctx = this.ctx;
-        const n = planet.claimCost;
-        const filled = planet.claimOwner === 0 ? 0 : Math.max(0, Math.min(n, Math.floor(planet.upgradeProgress)));
-        const color = planet.claimOwner === 0 ? null : FactionManager.getColor(planet.claimOwner, gameManager);
-        const fromLeft = planet.claimOwner === 1;
-
-        const w = CLAIM_BAR_PIECE_W, h = CLAIM_BAR_PIECE_H, gap = CLAIM_BAR_GAP;
-        const x0 = Math.round(sx - (n * w + (n - 1) * gap) / 2);
-        const y0 = Math.round(sy - h / 2);
+        const left = Math.max(0, planet.claimCost - Math.floor(planet.upgradeProgress));
 
         ctx.save();
-        ctx.lineWidth = 1;
-        ctx.strokeStyle = CLAIM_BAR_OUTLINE;
-        for (let i = 0; i < n; i++) {
-            const px = x0 + i * (w + gap);
-            const isFilled = fromLeft ? i < filled : i >= n - filled;
-            if (isFilled) {
-                ctx.fillStyle = color;
-                ctx.fillRect(px, y0, w, h);
-            }
-            ctx.strokeRect(px + 0.5, y0 + 0.5, w - 1, h - 1);
-        }
+        ctx.font = 'bold 9px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillStyle = '#000000';
+        ctx.fillText(String(left), Math.round(sx), Math.round(sy));
         ctx.restore();
     }
 

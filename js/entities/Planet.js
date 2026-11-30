@@ -33,6 +33,8 @@ class Planet {
         this.claimOwner = 0;                // team currently leading the claim on a neutral planet
         this.lastAttacker = 0;              // team that last damaged this planet (for the takeover visual)
         this.damageShown = 0;               // smoothed 0..1 damage, used by the renderer
+        this.claimShown = 0;                // smoothed 0..1 claim progress on a neutral planet, used by the renderer
+        this.claimDisplayOwner = 0;         // team whose color the claim fill shows (kept while it drains back out)
         this.upgradePulseAge = Infinity;    // seconds since the last upgrade (Infinity = none)
         this.captureWaveAge = Infinity;     // seconds since the last capture
         this.captureFromNeutral = false;   // true when the last capture was of an unclaimed planet
@@ -186,6 +188,15 @@ class Planet {
         this.captureWaveAge += dt;
         const damage = this.owner !== 0 ? 1 - this.hp / this.maxHp : 0;
         this.damageShown += (damage - this.damageShown) * (1 - Math.exp(-TAKEOVER_SMOOTH_RATE * dt));
+
+        // Neutral claim fill: grows with the leader's progress, drains when the other team wins ground
+        if (this.owner === 0) {
+            if (this.claimOwner !== 0) this.claimDisplayOwner = this.claimOwner;
+            const target = (this.claimOwner !== 0 && this.claimCost > 0) ? Math.min(1, this.upgradeProgress / this.claimCost) : 0;
+            this.claimShown += (target - this.claimShown) * (1 - Math.exp(-CLAIM_SMOOTH_RATE * dt));
+        } else {
+            this.claimShown = 0;
+        }
 
         if (this.owner !== 0) {
             this.updateSpawning(dt, gameManager);

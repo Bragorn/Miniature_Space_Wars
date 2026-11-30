@@ -102,6 +102,7 @@ class App {
         $('btn-setup-settings').addEventListener('click', () => this.openSettings());
         $('btn-setup-howto').addEventListener('click', () => this.openHowTo());
         $('btn-howto-close').addEventListener('click', () => this.closeHowTo());
+        $('howto-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) this.closeHowTo(); });
         $('btn-settings-close').addEventListener('click', () => this.closeSettings());
         this.bindSettingSliders();
     }

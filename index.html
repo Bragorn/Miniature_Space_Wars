@@ -54,24 +54,30 @@
 
     <!-- How to play: opens by itself the first time the match setup screen is shown -->
     <div id="howto-modal" class="hidden">
-        <h2 class="modal-title">HOW TO PLAY</h2>
-        <svg class="howto-diagram" width="260" height="56" viewBox="0 0 260 56" aria-hidden="true">
-            <circle cx="30" cy="28" r="14" fill="#36C7FF"/>
-            <circle cx="230" cy="28" r="14" fill="#FFFFFF"/>
-            <line x1="48" y1="28" x2="198" y2="28" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="8 5"/>
-            <polygon points="198,22 212,28 198,34" fill="#FFFFFF"/>
-        </svg>
-        <p class="howto-goal">Win by wiping out the enemy: capture their planets and destroy their ships. Planets build ships on their own. White planets are unclaimed, so land ships on them to claim them.</p>
-        <div class="howto-controls">
-            <span class="howto-key">DRAG</span><span>Drag from your planet to another to send all its ships</span>
-            <span class="howto-key">SHIFT + DRAG</span><span>Hold Shift as you release to send half</span>
-            <span class="howto-key">DOUBLE-CLICK</span><span>Double-click your planet to upgrade or repair it</span>
-            <span class="howto-key">1 2 3</span><span>Game speed</span>
-            <span class="howto-key">SPACE</span><span>Pause or play</span>
-            <span class="howto-key">ESC</span><span>Menu</span>
+        <div class="howto-card">
+            <h2 class="modal-title">HOW TO PLAY</h2>
+            <svg class="howto-diagram" width="260" height="56" viewBox="0 0 260 56" aria-hidden="true">
+                <circle cx="30" cy="28" r="14" fill="#36C7FF"/>
+                <circle cx="230" cy="28" r="14" fill="#FFFFFF"/>
+                <line x1="48" y1="28" x2="198" y2="28" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="8 5"/>
+                <polygon points="198,22 212,28 198,34" fill="#FFFFFF"/>
+            </svg>
+            <p class="howto-goal">Capture all enemy planets and destroy their remaining ships to win. Matches are 1 v 1: pick your team and opponent on the setup screen (maps are not ordered by difficulty), or use Spectator mode to just watch.</p>
+            <ul class="howto-list">
+                <li>Planets build ships and heal over time.</li>
+                <li>Ships fight automatically when an enemy is in range.</li>
+                <li>Send ships to white planets to claim them and grow your fleet.</li>
+            </ul>
+            <div class="howto-controls">
+                <span class="howto-key">DRAG</span><span>Send all orbiting ships from your planet to another. Ships outlined in white are waiting to depart</span>
+                <span class="howto-key">SHIFT + DRAG</span><span>Send half</span>
+                <span class="howto-key">DOUBLE-CLICK</span><span>Land ships to upgrade or repair a planet</span>
+                <span class="howto-key">1 2 3</span><span>Game speed</span>
+                <span class="howto-key">SPACE</span><span>Pause or play</span>
+                <span class="howto-key">ESC</span><span>Menu</span>
+            </div>
+            <button id="btn-howto-close" class="menu-btn btn-primary">GOT IT</button>
         </div>
-        <p class="howto-tips">Upgraded planets build ships faster and take more damage.<br>Ships fight on their own when an enemy is in range.</p>
-        <button id="btn-howto-close" class="menu-btn btn-primary">GOT IT</button>
     </div>
 
     <!-- Settings popup (title screen and pause menu). Each data-setting row is a volume saved by Settings.js -->
