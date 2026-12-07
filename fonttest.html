@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Font crispness test</title>
+<style>
+@font-face { font-family: 'OCR-A'; src: url('fonts/OCRA.ttf') format('truetype'); }
+body { margin: 24px; background: #000; color: #fff; font-family: monospace; font-size: 13px; }
+h3 { margin: 26px 0 6px; color: #7fd; font-size: 13px; }
+.info { line-height: 1.6; color: #9aa4b2; }
+.row { display: flex; align-items: baseline; gap: 18px; padding: 6px 0; border-bottom: 1px solid #222; }
+.tag { width: 150px; flex: none; color: #7fd; }
+.s { font-family: 'OCR-A', monospace; white-space: nowrap; }
+.box { position: relative; width: 420px; height: 70px; border: 1px solid #444; margin: 6px 0; }
+.card { width: 241px; height: 41px; padding: 0; background: #000; border: 1px solid #fff; display: flex; align-items: center; justify-content: center; }
+.viaT { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); }
+.viaM { position: absolute; inset: 0; margin: auto; }
+</style>
+</head>
+<body>
+<div class="info">
+    Keep browser zoom at 100% (Ctrl+0). Browser display scale: <b id="dpr"></b> <span id="warn"></span><br>
+    Look for the rows where the letters look sharpest and tell me the row names.
+</div>
+
+<h3>A. SIZE</h3>
+<div id="sizes"></div>
+
+<h3>B. LETTER SPACING at 9px (advance = 6.5px + spacing; 7.0px lands every letter on a whole pixel)</h3>
+<div id="spacing"></div>
+
+<h3>C. TEXT RENDERING at 9px</h3>
+<div id="render"></div>
+
+<h3>D. CENTERING: same box, centered with a transform vs without</h3>
+<div class="row"><span class="tag">transform</span><div class="box"><div class="card viaT"><span class="s" style="font-size:9px">SETTINGS  Pause 1X</span></div></div></div>
+<div class="row"><span class="tag">no transform</span><div class="box"><div class="card viaM"><span class="s" style="font-size:9px">SETTINGS  Pause 1X</span></div></div></div>
+
+<script>
+const T = 'SETTINGS  HOW TO PLAY  Pause 1X 2X 3X  00:00  The Pocket &amp; Cluster';
+const dpr = window.devicePixelRatio;
+document.getElementById('dpr').textContent = dpr;
+if (dpr !== 1 && dpr !== 2 && dpr !== 3) document.getElementById('warn').textContent = ' (not a whole number: this alone can make small text look soft)';
+function add(id, tag, style) {
+    const r = document.createElement('div');
+    r.className = 'row';
+    r.innerHTML = '<span class="tag">' + tag + '</span><span class="s" style="' + style + '">' + T + '</span>';
+    document.getElementById(id).appendChild(r);
+}
+for (const px of [9, 10, 11, 12, 13, 14, 16, 18]) add('sizes', px + 'px', 'font-size:' + px + 'px');
+for (const ls of [0, 0.25, 0.5, 0.75, 1]) add('spacing', '9px + ' + ls + 'px', 'font-size:9px;letter-spacing:' + ls + 'px');
+for (const m of ['auto', 'optimizeSpeed', 'optimizeLegibility', 'geometricPrecision']) add('render', m, 'font-size:9px;text-rendering:' + m);
+add('render', 'smoothing: none', 'font-size:9px;-webkit-font-smoothing:none');
+add('render', 'smoothing: antialiased', 'font-size:9px;-webkit-font-smoothing:antialiased');
+</script>
+</body>
+</html>

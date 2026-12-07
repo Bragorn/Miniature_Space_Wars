@@ -17,6 +17,8 @@
     --c-danger: #ffffff;
 
     /* 3px spacing grid */
+    --font: 9px;   /* UI text size. Test other sizes with fonttest.html before changing */
+
     --s1: 3px;
     --s2: 6px;
     --s3: 9px;
@@ -31,7 +33,7 @@
     padding: 0;
     user-select: none;
     font-family: 'OCR-A', monospace;
-    font-size: 11px;
+    font-size: var(--font);
     font-weight: normal;
 }
 
@@ -98,7 +100,7 @@ html, body {
     display: flex;
     align-items: center;
     justify-content: center;
-    height: 20px;
+    height: 16px;
     padding: 0 var(--s2);
     color: var(--c-text);
     background: var(--c-bg);
@@ -133,11 +135,13 @@ html, body {
 /* ================= POPUPS ================= */
 #pause-modal,
 #settings-modal,
+#confirm-modal,
 #game-over-modal {
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
+    position: fixed;
+    inset: 0;
+    margin: auto;            /* centers without a transform, which would blur the text on odd sizes */
+    width: fit-content;
+    height: fit-content;
     padding: var(--s4);
     text-align: center;
     background: var(--c-bg);
@@ -146,18 +150,24 @@ html, body {
 
 #pause-modal {
     z-index: 300;
-    width: 320px;
+    width: 288px;
 }
 
 #settings-modal {
     z-index: 400;   /* above the pause menu */
-    width: 360px;
+    width: 324px;
 }
 
 
 
 #game-over-modal {
     z-index: 100;
+}
+
+#confirm-modal {
+    z-index: 500;   /* above settings */
+    width: 300px;
+    border-color: var(--c-danger);
 }
 
 .modal-title {
@@ -167,6 +177,7 @@ html, body {
 }
 
 #pause-confirm p,
+#confirm-modal p,
 #game-over-msg {
     color: var(--c-text);
     margin-bottom: var(--s3);
@@ -199,7 +210,8 @@ html, body {
 
 /* Popups block everything behind them (HUD buttons, canvas drags) */
 #pause-modal::before,
-#settings-modal::before {
+#settings-modal::before,
+#confirm-modal::before {
     content: '';
     position: absolute;
     inset: -200vmax;
@@ -261,7 +273,8 @@ input[type=range]::-moz-range-thumb {
 }
 
 /* ---- How to play ---- */
-#howto-modal {
+#howto-modal,
+#record-modal {
     position: fixed;
     inset: 0;
     z-index: 400;
@@ -272,7 +285,7 @@ input[type=range]::-moz-range-thumb {
 }
 
 .howto-card {
-    width: 500px;
+    width: 420px;
     max-width: 94vw;
     max-height: 94vh;
     overflow-y: auto;
@@ -288,38 +301,44 @@ input[type=range]::-moz-range-thumb {
 }
 
 .howto-goal,
-.howto-list {
+.howto-line,
+.howto-note {
     color: var(--c-text);
-    line-height: 1.5;
-    text-align: left;
+    line-height: 1.8;
     margin-bottom: var(--s3);
-}
-
-.howto-list {
-    list-style: none;
-}
-
-.howto-list li::before {
-    content: '- ';
-}
-
-.howto-controls {
-    display: grid;
-    grid-template-columns: auto 1fr;
-    align-items: center;
-    gap: var(--s2) var(--s3);
-    margin-bottom: var(--s3);
-    padding: var(--s3) 0;
-    border-top: 1px solid var(--c-line);
-    border-bottom: 1px solid var(--c-line);
-    color: var(--c-text);
-    text-align: left;
 }
 
 .howto-key {
-    justify-self: start;
+    display: inline-block;
     padding: 0 var(--s2);
     white-space: nowrap;
+    line-height: 1.5;
+    border: 1px solid var(--c-line);
+}
+
+/* A copy of the top buttons with their keys underneath */
+.howto-hud {
+    display: flex;
+    justify-content: center;
+    gap: var(--s3);
+    margin: var(--s4) 0 var(--s3);
+}
+
+.howto-hud-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--s2);
+}
+
+.howto-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 42px;
+    height: 16px;
+    padding: 0 var(--s2);
+    color: var(--c-text);
     border: 1px solid var(--c-line);
 }
 
@@ -585,5 +604,73 @@ input[type=range]::-moz-range-thumb {
 
 .dev-col {
     min-width: 150px;
-    line-height: 14px;
+    line-height: 12px;
+}
+/* ================= RECORD, RESET, VERSION ================= */
+.record-card { width: 580px; }
+
+.record-rank {
+    color: var(--c-text);
+    letter-spacing: 1px;
+    margin-bottom: var(--s1);
+}
+
+.record-note {
+    color: var(--c-text);
+    opacity: 0.7;
+    line-height: 1.5;
+    margin-bottom: var(--s3);
+}
+
+.record-grid {
+    margin: 0 auto var(--s2);
+    border-collapse: separate;
+    border-spacing: var(--s1);
+}
+
+.record-grid td {
+    width: 56px;
+    height: 22px;
+    text-align: center;
+    color: var(--c-text);
+}
+
+.record-grid .rc { border: 1px solid var(--c-line); }
+.record-grid .rc.win { background: var(--c-text); color: var(--c-bg); }
+.record-grid .rc.none { opacity: 0.35; }
+.record-grid .rc.self { border-color: transparent; opacity: 0.3; }
+
+.record-sub {
+    color: var(--c-text);
+    letter-spacing: 2px;
+    margin: var(--s3) 0 var(--s2);
+}
+
+.record-badges {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s2) var(--s3);
+    margin-bottom: var(--s3);
+    text-align: left;
+}
+
+.badge { color: var(--c-text); opacity: 0.4; line-height: 1.4; }
+.badge.earned { opacity: 1; }
+.badge-name, .badge-desc { display: block; }
+.badge-desc { opacity: 0.7; }
+
+.setting-reset { margin: var(--s3) 0 var(--s2); }
+.reset-msg { min-height: 1.4em; margin-top: var(--s1); color: var(--c-text); }
+
+#game-over-extra {
+    margin-bottom: var(--s3);
+    color: var(--c-text);
+    line-height: 1.6;
+    white-space: pre-line;
+}
+
+.version-label {
+    margin-top: var(--s3);
+    color: var(--c-text);
+    opacity: 0.5;
 }

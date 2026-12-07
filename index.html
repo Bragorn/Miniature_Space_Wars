@@ -62,21 +62,41 @@
                 <line x1="48" y1="28" x2="198" y2="28" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="8 5"/>
                 <polygon points="198,22 212,28 198,34" fill="#FFFFFF"/>
             </svg>
-            <p class="howto-goal">Capture all enemy planets and destroy their remaining ships to win. Matches are 1 v 1: pick your team and opponent on the setup screen (maps are not ordered by difficulty), or use Spectator mode to just watch.</p>
-            <ul class="howto-list">
-                <li>Planets build ships and heal over time.</li>
-                <li>Ships fight automatically when an enemy is in range.</li>
-                <li>Send ships to white planets to claim them and grow your fleet.</li>
-            </ul>
-            <div class="howto-controls">
-                <span class="howto-key">DRAG</span><span>Send all orbiting ships from your planet to another. Ships outlined in white are waiting to depart</span>
-                <span class="howto-key">SHIFT + DRAG</span><span>Send half</span>
-                <span class="howto-key">DOUBLE-CLICK</span><span>Land ships to upgrade or repair a planet</span>
-                <span class="howto-key">1 2 3</span><span>Game speed</span>
-                <span class="howto-key">SPACE</span><span>Pause or play</span>
-                <span class="howto-key">ESC</span><span>Menu</span>
+            <p class="howto-goal">Capture all enemy planets and destroy their ships to win.</p>
+            <p class="howto-line"><span class="howto-key">DRAG</span> from your planet to another to send ships.<br>Hold <span class="howto-key">SHIFT</span> to send half.</p>
+            <p class="howto-line"><span class="howto-key">DOUBLE-CLICK</span> your planet to upgrade it.</p>
+            <div class="howto-hud">
+                <div class="howto-hud-item"><span class="howto-btn">Pause</span><span class="howto-key">SPACE</span></div>
+                <div class="howto-hud-item"><span class="howto-btn">1X</span><span class="howto-key">1</span></div>
+                <div class="howto-hud-item"><span class="howto-btn">2X</span><span class="howto-key">2</span></div>
+                <div class="howto-hud-item"><span class="howto-btn">3X</span><span class="howto-key">3</span></div>
+                <div class="howto-hud-item"><span class="howto-btn">MENU</span><span class="howto-key">ESC</span></div>
             </div>
+            <p class="howto-note">The buttons at the top work with these keys too.</p>
             <button id="btn-howto-close" class="menu-btn btn-primary">GOT IT</button>
+        </div>
+    </div>
+
+    <!-- Record: wins against each faction, rank and badges -->
+    <div id="record-modal" class="hidden">
+        <div class="howto-card record-card">
+            <h2 class="modal-title">RECORD</h2>
+            <p id="record-rank" class="record-rank"></p>
+            <p id="record-next" class="record-note"></p>
+            <table id="record-grid" class="record-grid"></table>
+            <p class="record-note">Rows are the faction you played, columns are the enemy. W = won, L = lost, . = not played yet. Spectator games do not count.</p>
+            <h3 class="record-sub">BADGES</h3>
+            <div id="record-badges" class="record-badges"></div>
+            <button id="btn-record-close" class="menu-btn btn-primary">CLOSE</button>
+        </div>
+    </div>
+
+    <!-- Are-you-sure popup (used twice in a row for Reset Progress) -->
+    <div id="confirm-modal" class="hidden">
+        <p id="confirm-text"></p>
+        <div class="exit-modal-actions">
+            <button id="btn-confirm-yes" class="menu-btn">Yes</button>
+            <button id="btn-confirm-no" class="menu-btn">No</button>
         </div>
     </div>
 
@@ -98,6 +118,10 @@
             <input id="set-ui" type="range" min="0" max="100" step="5" data-setting="ui">
             <span class="setting-val">100%</span>
         </div>
+        <div class="setting-reset">
+            <button id="btn-reset-progress" class="menu-btn">RESET PROGRESS</button>
+            <p id="reset-msg" class="reset-msg"></p>
+        </div>
         <button id="btn-settings-close" class="menu-btn btn-primary">DONE</button>
     </div>
 
@@ -105,6 +129,7 @@
     <div id="game-over-modal" class="hidden">
         <h1 id="game-over-title">VICTORY</h1>
         <p id="game-over-msg"></p>
+        <p id="game-over-extra" class="hidden"></p>
         <button id="btn-new-match" class="menu-btn">NEW MATCH</button>  
     </div>
 
@@ -112,6 +137,7 @@
         <div id="menu-title" class="menu-card">
             <h2>SPACE WARS</h2>
             <button id="btn-title-enter" class="menu-btn">ENTER</button>
+            <p id="version-label" class="version-label"></p>
         </div>
 
         <div id="menu-match-setup" class="menu-card menu-setup-card" style="display: none;">
@@ -123,6 +149,7 @@
                         <button id="btn-toggle-gamemode" class="arcade-toggle-btn">PLAYER VS CPU</button>
                     </div>
                     <div class="setup-tools">
+                        <button id="btn-setup-record" class="arcade-toggle-btn">RECORD</button>
                         <button id="btn-setup-howto" class="arcade-toggle-btn">HOW TO PLAY</button>
                         <button id="btn-setup-settings" class="arcade-toggle-btn">SETTINGS</button>
                     </div>
@@ -196,6 +223,7 @@
     <!-- core, utils, ui -->
     <script src="js/core/AudioManager.js"></script>
     <script src="js/core/Settings.js"></script>
+    <script src="js/core/Progress.js"></script>
     <script src="js/utils/TelemetryCollector.js"></script>
     <script src="js/utils/MatchLogger.js"></script>
     <script src="js/core/GameManager.js"></script>

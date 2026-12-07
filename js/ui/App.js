@@ -22,6 +22,7 @@ class App {
         this.hud = new HUD(window.gameManager);
         window.gameManager.onGameOver = (winningTeam) => this.showGameOver(winningTeam);
         this.initFactions();
+        document.getElementById('version-label').textContent = 'v' + window.GAME_CONFIG.VERSION;
         this.bindEvents();
         this.showTitleScreen();
         this.loop(performance.now());
@@ -103,6 +104,13 @@ class App {
         $('btn-setup-howto').addEventListener('click', () => this.openHowTo());
         $('btn-howto-close').addEventListener('click', () => this.closeHowTo());
         $('howto-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) this.closeHowTo(); });
+        $('btn-setup-record').addEventListener('click', () => this.openRecord());
+        $('btn-record-close').addEventListener('click', () => this.closeRecord());
+        $('record-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) this.closeRecord(); });
+        $('btn-reset-progress').addEventListener('click', () => this.askResetProgress());
+        $('btn-confirm-yes').addEventListener('click', () => this.answerConfirm(true));
+        $('btn-confirm-no').addEventListener('click', () => this.answerConfirm(false));
+        document.addEventListener('visibilitychange', () => this.onVisibilityChange());
         $('btn-settings-close').addEventListener('click', () => this.closeSettings());
         this.bindSettingSliders();
     }
@@ -120,7 +128,9 @@ class App {
 
         // Esc closes the how-to-play / settings popups first, wherever they were opened from
         if (e.key === 'Escape') {
+            if (this.isOpen('confirm-modal')) { e.preventDefault(); this.answerConfirm(false); return; }
             if (this.isOpen('howto-modal')) { e.preventDefault(); this.closeHowTo(); return; }
+            if (this.isOpen('record-modal')) { e.preventDefault(); this.closeRecord(); return; }
             if (this.isOpen('settings-modal')) { e.preventDefault(); this.closeSettings(); return; }
         }
         if (e.key === '`') {
@@ -181,6 +191,97 @@ class App {
         document.getElementById(focusId).focus();
     }
 
+    // ---------- leaving the tab: open the pause menu so no time is lost ----------
+    onVisibilityChange() {
+        if (document.hidden && this.state === 'GAME' && window.gameManager.isRunning && !this.isOpen('pause-modal')) {
+            this.openPauseMenu();
+        }
+    }
+
+    // ---------- record (wins, rank, badges) ----------
+    openRecord() {
+        this.renderRecord();
+        document.getElementById('record-modal').classList.remove('hidden');
+        document.getElementById('btn-record-close').focus();
+    }
+
+    closeRecord() {
+        document.getElementById('record-modal').classList.add('hidden');
+        if (document.activeElement) document.activeElement.blur();
+    }
+
+    renderRecord() {
+        const rank = Progress.rank();
+        document.getElementById('record-rank').textContent = `RANK: ${rank.name}   MATCHUPS BEATEN: ${rank.stars}/${Progress.TOTAL}`;
+        document.getElementById('record-next').textContent = rank.next
+            ? `Next rank: ${rank.next.name} at ${rank.next.at} matchups beaten`
+            : 'Highest rank reached';
+
+        const table = document.getElementById('record-grid');
+        table.innerHTML = '';
+        const head = table.insertRow();
+        head.insertCell();
+        for (const e of Progress.factionIds()) {
+            const c = head.insertCell();
+            c.textContent = Progress.SHORT[e];
+            c.style.color = FACTION_DATA[e].color;
+        }
+        const marks = { win: 'W', loss: 'L', none: '.', self: '-' };
+        for (const row of Progress.grid()) {
+            const tr = table.insertRow();
+            const h = tr.insertCell();
+            h.textContent = Progress.SHORT[row.faction];
+            h.style.color = FACTION_DATA[row.faction].color;
+            for (const cell of row.cells) {
+                const td = tr.insertCell();
+                td.className = 'rc ' + cell;
+                td.textContent = marks[cell];
+            }
+        }
+
+        const box = document.getElementById('record-badges');
+        box.innerHTML = '';
+        const earned = Progress.earned();
+        for (const b of Progress.badgeList()) {
+            const item = document.createElement('div');
+            item.className = 'badge' + (earned[b.id] ? ' earned' : '');
+            const name = document.createElement('span');
+            name.className = 'badge-name';
+            name.textContent = (earned[b.id] ? '[X] ' : '[ ] ') + b.name;
+            const desc = document.createElement('span');
+            desc.className = 'badge-desc';
+            desc.textContent = b.desc;
+            item.append(name, desc);
+            box.appendChild(item);
+        }
+    }
+
+    // ---------- are-you-sure popup ----------
+    askConfirm(text, onYes) {
+        this.confirmYes = onYes;
+        document.getElementById('confirm-text').textContent = text;
+        document.getElementById('confirm-modal').classList.remove('hidden');
+        document.getElementById('btn-confirm-no').focus();   // safe default for Enter/Space
+    }
+
+    answerConfirm(yes) {
+        const fn = this.confirmYes;
+        this.confirmYes = null;
+        document.getElementById('confirm-modal').classList.add('hidden');
+        if (yes && fn) fn();
+        else if (document.activeElement) document.activeElement.blur();
+    }
+
+    // Two questions in a row: nothing is erased unless both are answered Yes
+    askResetProgress() {
+        this.askConfirm('Reset ALL progress? Your record, badges and rank will be erased.', () => {
+            this.askConfirm('Are you sure? This cannot be undone.', () => {
+                Progress.reset();
+                document.getElementById('reset-msg').textContent = 'Progress reset.';
+            });
+        });
+    }
+
     // ---------- how to play ----------
     openHowTo() {
         document.getElementById('howto-modal').classList.remove('hidden');
@@ -213,6 +314,7 @@ class App {
             input.value = Math.round(Settings.values[input.dataset.setting] * 100);
             this.showSettingValue(input);
         }
+        document.getElementById('reset-msg').textContent = '';
         document.getElementById('settings-modal').classList.remove('hidden');
         document.getElementById('btn-settings-close').focus();
     }
@@ -289,6 +391,18 @@ class App {
         }
         title.style.color = winner.color;
 
+        // Matches against the CPU count toward rank and badges. Spectator games do not.
+        const extra = document.getElementById('game-over-extra');
+        const lines = [];
+        if (gm.gameMode === 'PLAYER_VS_CPU') {
+            const res = Progress.record(gm.factionMap[1], gm.factionMap[2], gm.mapId, winningTeam === 1, gm.simTime);
+            for (const b of res.badges) lines.push('BADGE UNLOCKED: ' + b.name);
+            if (res.rankUp) lines.push('RANK UP: ' + res.rankUp);
+            else if (res.newStar) lines.push('NEW MATCHUP BEATEN: ' + Progress.stars() + '/' + Progress.TOTAL);
+        }
+        extra.textContent = lines.join('\n');
+        extra.classList.toggle('hidden', lines.length === 0);
+
         modal.classList.remove('hidden');
     }
 
@@ -307,6 +421,8 @@ class App {
         this.closePauseMenu();
         this.closeSettings();
         this.closeHowTo();
+        this.closeRecord();
+        this.answerConfirm(false);
 
         document.getElementById('menu-title').style.display = 'block';
         document.getElementById('menu-match-setup').style.display = 'none';
