@@ -21,6 +21,11 @@
             <button id="btn-speed-3" class="hud-btn" title="Speed 3X (key 3)">3X</button>
             <button id="btn-esc-menu" class="hud-btn hud-btn-esc" title="Menu (Esc)">MENU</button>
         </div>
+        <div id="hud-rank" class="hud-rank hidden" title="Your rank, and badges earned">
+            <span id="hud-rank-name"></span>
+            <span id="hud-rank-pips" class="hud-pips"></span>
+            <span id="hud-rank-badges"></span>
+        </div>
 
         <!-- Dev panel: only works when DEV_TOOLS is true in config.js -->
         <div id="dev-panel" class="dev-panel hidden">
@@ -31,6 +36,9 @@
             </div>
         </div>
     </div>
+
+    <!-- Badge and rank pop-ups -->
+    <div id="toasts"></div>
 
     <!-- Pause menu (MENU button or Esc) -->
     <div id="pause-modal" class="hidden">
@@ -84,7 +92,7 @@
             <p id="record-rank" class="record-rank"></p>
             <p id="record-next" class="record-note"></p>
             <table id="record-grid" class="record-grid"></table>
-            <p class="record-note">Rows are the faction you played, columns are the enemy. W = won, L = lost, . = not played yet. Spectator games do not count.</p>
+            <p class="record-note">Rows are the faction you played, columns are the enemy. Numbers are wins-losses against that faction, . = not played yet. Spectator games do not count.</p>
             <h3 class="record-sub">BADGES</h3>
             <div id="record-badges" class="record-badges"></div>
             <button id="btn-record-close" class="menu-btn btn-primary">CLOSE</button>

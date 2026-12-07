@@ -32,6 +32,7 @@ class GameManager {
         this.speedBeforePause = 1;
 
         this.onGameOver = null; // the UI sets this to show the game-over popup
+        this.onEvent = null;    // the UI can listen to match events (captures, upgrades, kills) to hand out badges
     }
 
     setFactionMap(team1FactionKey, team2FactionKey) {
@@ -117,6 +118,7 @@ class GameManager {
             if (!this.firstCapture) this.firstCapture = event;
         }
         this.telemetry.logEvent(type, teamId, details);
+        if (this.onEvent) this.onEvent(type, teamId, details || {});
     }
 
     spawnShip(sourcePlanet, targetPlanet) {

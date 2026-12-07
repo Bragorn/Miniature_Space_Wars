@@ -13,9 +13,16 @@ const Progress = {
         { at: 22, name: 'COMMANDER' },
         { at: 30, name: 'ADMIRAL' }
     ],
-    data: null,   // { w: {mine: {enemy: wins}}, l: {mine: {enemy: losses}}, maps: {mapId: true}, fastest: seconds | null }
+    BREAKER_KILLS: 150,   // "Shipbreaker" badge: enemy ships destroyed in one match
+    // Badges earned during a match (the game calls Progress.award(id) the moment they happen)
+    EXTRA: [
+        { id: 'first_capture', name: 'FIRST CAPTURE', desc: 'Claim a neutral planet' },
+        { id: 'full_power',    name: 'FULL POWER',    desc: 'Upgrade a planet to level 3' },
+        { id: 'breaker',       name: 'SHIPBREAKER',   desc: 'Destroy 150 enemy ships in one match' }
+    ],
+    data: null,   // { w: {mine: {enemy: wins}}, l: {mine: {enemy: losses}}, maps: {mapId: true}, fastest: seconds | null, extra: {badgeId: true} }
 
-    blank() { return { w: {}, l: {}, maps: {}, fastest: null }; },
+    blank() { return { w: {}, l: {}, maps: {}, fastest: null, extra: {} }; },
     factionIds() { return Object.keys(FACTION_DATA); },
     get TOTAL() { const n = this.factionIds().length; return n * (n - 1); },
 
@@ -34,6 +41,7 @@ const Progress = {
             }
             for (let i = 1; i <= GAME_MAPS.length; i++) if (raw.maps && raw.maps[i]) d.maps[i] = true;
             if (typeof raw.fastest === 'number' && raw.fastest > 0) d.fastest = raw.fastest;
+            for (const b of this.EXTRA) if (raw.extra && raw.extra[b.id]) d.extra[b.id] = true;
         }
         this.data = d;
     },
@@ -66,7 +74,7 @@ const Progress = {
         for (let i = 0; i < this.RANKS.length; i++) {
             if (stars >= this.RANKS[i].at) { cur = this.RANKS[i]; next = this.RANKS[i + 1] || null; }
         }
-        return { name: cur.name, stars, next };
+        return { name: cur.name, index: this.RANKS.indexOf(cur), stars, next };
     },
 
     badgeList() {
@@ -76,7 +84,8 @@ const Progress = {
             list.push({ id: 'master_' + f, name: name.toUpperCase() + ' MASTER', desc: 'Beat every other faction as ' + name, test: () => this.mastered(f) });
         }
         list.push({ id: 'all_maps', name: 'EXPLORER', desc: 'Win on every map', test: () => this.mapsWon() >= GAME_MAPS.length });
-        list.push({ id: 'quick', name: 'QUICK STRIKE', desc: 'Win in under 4 minutes', test: () => this.data.fastest !== null && this.data.fastest < this.QUICK_SECONDS });
+        list.push({ id: 'quick', name: 'QUICK STRIKE', desc: 'Win in under 4 minutes of game time', test: () => this.data.fastest !== null && this.data.fastest < this.QUICK_SECONDS });
+        for (const b of this.EXTRA) list.push({ id: b.id, name: b.name, desc: b.desc, test: () => !!this.data.extra[b.id] });
         return list;
     },
 
@@ -86,13 +95,30 @@ const Progress = {
         return out;
     },
 
-    // rows = the faction you played, columns = the enemy: 'win' | 'loss' | 'none' | 'self'
+    badgeCount() { return this.badgeList().filter(b => b.test()).length; },
+    badgeTotal() { return this.badgeList().length; },
+
+    // rows = the faction you played, columns = the enemy.
+    // Each cell: { state: 'win' | 'loss' | 'none' | 'self', w: wins, l: losses }
     grid() {
         const ids = this.factionIds();
         return ids.map(f => ({
             faction: f,
-            cells: ids.map(e => f === e ? 'self' : this.count('w', f, e) > 0 ? 'win' : this.count('l', f, e) > 0 ? 'loss' : 'none')
+            cells: ids.map(e => {
+                if (f === e) return { state: 'self', w: 0, l: 0 };
+                const w = this.count('w', f, e), l = this.count('l', f, e);
+                return { state: w > 0 ? 'win' : l > 0 ? 'loss' : 'none', w, l };
+            })
         }));
+    },
+
+    // Awards an in-match badge. Returns the badge the first time, otherwise null.
+    award(id) {
+        const b = this.EXTRA.find(x => x.id === id);
+        if (!b || this.data.extra[id]) return null;
+        this.data.extra[id] = true;
+        this.save();
+        return b;
     },
 
     // ---------- recording a finished match against the CPU ----------

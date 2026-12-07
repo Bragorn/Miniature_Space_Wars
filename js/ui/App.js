@@ -21,6 +21,7 @@ class App {
         this.logger = new MatchLogger();
         this.hud = new HUD(window.gameManager);
         window.gameManager.onGameOver = (winningTeam) => this.showGameOver(winningTeam);
+        window.gameManager.onEvent = (type, team, details) => this.onGameEvent(type, team, details);
         this.initFactions();
         document.getElementById('version-label').textContent = 'v' + window.GAME_CONFIG.VERSION;
         this.bindEvents();
@@ -191,6 +192,46 @@ class App {
         document.getElementById(focusId).focus();
     }
 
+    // ---------- badges earned during a match ----------
+    onGameEvent(type, team, details) {
+        const gm = window.gameManager;
+        if (team !== 1 || gm.gameMode !== 'PLAYER_VS_CPU' || this.state !== 'GAME') return;   // only your own play against the CPU
+        if (type === 'PLANET_CAPTURE') {
+            if (details.neutral) this.awardBadge('first_capture');
+        } else if (type === 'PLANET_UPGRADE') {
+            if (details.level >= Planet.MAX_TIER_CAP) this.awardBadge('full_power');
+        } else if (type === 'SHIP_KILLED') {
+            if (gm.telemetry.summary.team1.shipsKilled === Progress.BREAKER_KILLS) this.awardBadge('breaker');
+        }
+    }
+
+    awardBadge(id) {
+        const badge = Progress.award(id);
+        if (!badge) return;
+        this.showToast('BADGE UNLOCKED', badge.name);
+        this.hud.refreshRank();
+    }
+
+    // Small box at the top of the screen that fades away by itself. Never blocks the game.
+    showToast(title, text) {
+        const box = document.getElementById('toasts');
+        const toast = document.createElement('div');
+        toast.className = 'toast';
+        const a = document.createElement('span');
+        a.className = 'toast-title';
+        a.textContent = title;
+        const b = document.createElement('span');
+        b.textContent = text;
+        toast.append(a, b);
+        box.appendChild(toast);
+        while (box.children.length > 3) box.removeChild(box.firstChild);
+        requestAnimationFrame(() => toast.classList.add('show'));
+        setTimeout(() => {
+            toast.classList.remove('show');
+            setTimeout(() => toast.remove(), 400);
+        }, 4000);
+    }
+
     // ---------- leaving the tab: open the pause menu so no time is lost ----------
     onVisibilityChange() {
         if (document.hidden && this.state === 'GAME' && window.gameManager.isRunning && !this.isOpen('pause-modal')) {
@@ -226,7 +267,6 @@ class App {
             c.textContent = Progress.SHORT[e];
             c.style.color = FACTION_DATA[e].color;
         }
-        const marks = { win: 'W', loss: 'L', none: '.', self: '-' };
         for (const row of Progress.grid()) {
             const tr = table.insertRow();
             const h = tr.insertCell();
@@ -234,8 +274,8 @@ class App {
             h.style.color = FACTION_DATA[row.faction].color;
             for (const cell of row.cells) {
                 const td = tr.insertCell();
-                td.className = 'rc ' + cell;
-                td.textContent = marks[cell];
+                td.className = 'rc ' + cell.state;
+                td.textContent = cell.state === 'self' ? '-' : cell.state === 'none' ? '.' : cell.w + '-' + cell.l;
             }
         }
 
@@ -375,7 +415,7 @@ class App {
         const msg = document.getElementById('game-over-msg');
 
         const winner = FACTION_DATA[gm.factionMap[winningTeam]];
-        const totalSecs = Math.floor(gm.gameTime);
+        const totalSecs = Math.floor(gm.simTime);   // game time, the same clock the HUD shows
         const mins = String(Math.floor(totalSecs / 60)).padStart(2, '0');
         const secs = String(totalSecs % 60).padStart(2, '0');
 
@@ -396,9 +436,10 @@ class App {
         const lines = [];
         if (gm.gameMode === 'PLAYER_VS_CPU') {
             const res = Progress.record(gm.factionMap[1], gm.factionMap[2], gm.mapId, winningTeam === 1, gm.simTime);
-            for (const b of res.badges) lines.push('BADGE UNLOCKED: ' + b.name);
-            if (res.rankUp) lines.push('RANK UP: ' + res.rankUp);
-            else if (res.newStar) lines.push('NEW MATCHUP BEATEN: ' + Progress.stars() + '/' + Progress.TOTAL);
+            for (const b of res.badges) { lines.push('BADGE UNLOCKED: ' + b.name); this.showToast('BADGE UNLOCKED', b.name); }
+            if (res.rankUp) { lines.push('RANK UP: ' + res.rankUp); this.showToast('RANK UP', res.rankUp); }
+            this.hud.refreshRank();
+            if (!res.rankUp && res.newStar) lines.push('NEW MATCHUP BEATEN: ' + Progress.stars() + '/' + Progress.TOTAL);
         }
         extra.textContent = lines.join('\n');
         extra.classList.toggle('hidden', lines.length === 0);
@@ -559,6 +600,7 @@ class App {
         Viewport.update(this.canvas);
 
         window.gameManager.start(scaledMap, playerFaction, enemyFaction, this.gameMode);
+        this.hud.refreshRank(this.gameMode === 'PLAYER_VS_CPU');
         this.logger.begin(window.gameManager, scaledMap.name);
     }
 

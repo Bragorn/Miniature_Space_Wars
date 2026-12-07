@@ -172,7 +172,7 @@ class Planet {
         this.upgradeProgress = 0;
         this.upgradePulseAge = 0;
 
-        gameManager.log('PLANET_UPGRADE', this.owner);
+        gameManager.log('PLANET_UPGRADE', this.owner, { level: this.level });
         gameManager.playSound('planet_upgrade');
     }
 

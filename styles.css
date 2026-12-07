@@ -674,3 +674,52 @@ input[type=range]::-moz-range-thumb {
     color: var(--c-text);
     opacity: 0.5;
 }
+
+/* ================= RANK BOX + POP-UPS ================= */
+.hud-rank {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    padding: 0 var(--s2);
+    height: 16px;
+    color: var(--c-text);
+    border: 1px solid var(--c-line);
+}
+
+#hud-rank-name { min-width: 10ch; }   /* "LIEUTENANT" is the longest rank, so the tab never resizes */
+#hud-rank-badges { min-width: 5ch; text-align: right; }
+
+.hud-pips { display: flex; gap: 2px; }
+.hud-pips i {
+    display: block;
+    width: 5px;
+    height: 5px;
+    border: 1px solid var(--c-line);
+}
+.hud-pips i.on { background: var(--c-text); }
+
+#toasts {
+    position: fixed;
+    top: 40px;
+    left: 0;
+    right: 0;
+    width: fit-content;
+    margin: 0 auto;
+    z-index: 600;   /* above every popup */
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    pointer-events: none;
+}
+
+.toast {
+    padding: var(--s2) var(--s4);
+    text-align: center;
+    color: var(--c-text);
+    background: var(--c-bg);
+    border: 1px solid var(--c-line-hi);
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+.toast.show { opacity: 1; }
+.toast-title { display: block; opacity: 0.6; letter-spacing: 1px; }

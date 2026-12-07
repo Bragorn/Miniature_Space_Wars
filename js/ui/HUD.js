@@ -14,11 +14,21 @@ class HUD {
             speed1: $('btn-speed-1'),
             speed2: $('btn-speed-2'),
             speed3: $('btn-speed-3'),
+            rankBox: $('hud-rank'),
+            rankName: $('hud-rank-name'),
+            rankPips: $('hud-rank-pips'),
+            rankBadges: $('hud-rank-badges'),
             devPanel: $('dev-panel'),
             devT1: $('dev-t1'),
             devT2: $('dev-t2')
         };
 
+        this.pips = [];
+        for (let i = 0; i < Progress.RANKS.length; i++) {
+            const pip = document.createElement('i');
+            this.el.rankPips.appendChild(pip);
+            this.pips.push(pip);
+        }
         this.bindButtons();
     }
 
@@ -47,6 +57,17 @@ class HUD {
         this.el.bar.classList.add('hidden');
     }
 
+    // Rank box next to the buttons: rank name, one pip per rank reached, badges earned.
+    // visible = true/false to show or hide it (hidden in spectator games), omit to just refresh.
+    refreshRank(visible) {
+        const el = this.el;
+        if (visible !== undefined) el.rankBox.classList.toggle('hidden', !visible);
+        const r = Progress.rank();
+        this.setText(el.rankName, r.name);
+        this.setText(el.rankBadges, Progress.badgeCount() + '/' + Progress.badgeTotal());
+        this.pips.forEach((pip, i) => pip.classList.toggle('on', i <= r.index));
+    }
+
     toggleDevPanel() {
         this.el.devPanel.classList.toggle('hidden');
     }
@@ -56,8 +77,8 @@ class HUD {
         const gm = this.gm;
         const el = this.el;
 
-        // Timer (real time, not scaled by game speed)
-        const totalSecs = Math.floor(gm.gameTime);
+        // Clock: game time, so it runs faster at 2X / 3X and stops when paused (the Quick Strike badge uses the same time)
+        const totalSecs = Math.floor(gm.simTime);
         const mins = String(Math.floor(totalSecs / 60)).padStart(2, '0');
         const secs = String(totalSecs % 60).padStart(2, '0');
         this.setText(el.timer, `${mins}:${secs}`);
@@ -80,7 +101,7 @@ class HUD {
         const gm = this.gm;
         if (this.el.devPanel.classList.contains('hidden')) return;
 
-        const durationMins = Math.max(0.05, gm.gameTime / 60);
+        const durationMins = Math.max(0.05, gm.simTime / 60);
         const fill = (el, teamId, ai) => {
             const t = gm.telemetry.summary['team' + teamId];
             const planets = gm.planets.filter(p => p.owner === teamId).length;
