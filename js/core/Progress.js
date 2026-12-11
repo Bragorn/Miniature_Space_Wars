@@ -1,9 +1,16 @@
-// Local progress, saved in the browser: which matchups you have won or lost against the CPU,
-// which maps you have won on, and your fastest win. Rank and badges are worked out from that,
-// so there is nothing else to save or keep in sync. Spectator games never count.
+// Local progress, saved in the browser. Spectator games never count.
+//
+// What is saved:
+//   w / l   wins and losses per faction pair (any map). Rank is worked out from these.
+//   wm / lm wins and losses per "yourFaction|enemy|mapId" (the 300 matchups)
+//   maps    maps you have won on
+//   stats   lifetime counters (kills, ships lost, captures, upgrades, wins, matches, seconds played, streaks)
+//   extra   one-time badges handed out during a match
+// Every badge is worked out from that data, so there is nothing else to keep in sync.
 const Progress = {
     KEY: 'osw_progress_v1',
     QUICK_SECONDS: 240,   // "Quick Strike" badge: win in under this many seconds of game time
+    SAVE_DELAY: 2000,     // ms: counters that change often (kills, time) are saved a moment after the last change
     SHORT: { REMNANTS: 'REM', MOUNTAINBORN: 'MTN', VESPID: 'VSP', PROTOCOL: 'PRO', STATIC: 'STA', CROWN: 'CRN' },
     RANKS: [
         { at: 0,  name: 'RECRUIT' },
@@ -14,17 +21,53 @@ const Progress = {
         { at: 30, name: 'ADMIRAL' }
     ],
     BREAKER_KILLS: 150,   // "Shipbreaker" badge: enemy ships destroyed in one match
-    // Badges earned during a match (the game calls Progress.award(id) the moment they happen)
-    EXTRA: [
-        { id: 'first_capture', name: 'FIRST CAPTURE', desc: 'Claim a neutral planet' },
-        { id: 'full_power',    name: 'FULL POWER',    desc: 'Upgrade a planet to level 3' },
-        { id: 'breaker',       name: 'SHIPBREAKER',   desc: 'Destroy 150 enemy ships in one match' }
-    ],
-    data: null,   // { w: {mine: {enemy: wins}}, l: {mine: {enemy: losses}}, maps: {mapId: true}, fastest: seconds | null, extra: {badgeId: true} }
 
-    blank() { return { w: {}, l: {}, maps: {}, fastest: null, extra: {} }; },
+    // One-time badges handed out during or at the end of a match (Progress.award or the opts of record)
+    EXTRA: [
+        { id: 'full_power', name: 'FULL POWER',  desc: 'Upgrade a planet to level 3' },
+        { id: 'breaker',    name: 'SHIPBREAKER', desc: 'Destroy 150 enemy ships in one match' },
+        { id: 'flawless',   name: 'FLAWLESS',    desc: 'Win without losing a planet' },
+        { id: 'comeback',   name: 'COMEBACK',    desc: 'Win after being down to one planet' }
+    ],
+
+    STAT_KEYS: ['kills', 'lost', 'captures', 'upgrades', 'wins', 'matches', 'secs', 'streak', 'bestStreak'],
+
+    // Ladders: one badge family each, one badge per step. stat = which counter fills it.
+    LADDERS: [
+        { id: 'kills',    label: 'KILLS',       stat: 'kills',      first: 'FIRST KILL',
+          steps: [1, 10, 100, 1000, 10000, 100000, 1000000],
+          desc: n => `Destroy ${Progress.fmt(n)} enemy ship${n === 1 ? '' : 's'}` },
+        { id: 'lost',     label: 'LOSSES',      stat: 'lost',       first: 'FIRST LOSS',
+          steps: [1, 10, 100, 1000, 10000, 100000, 1000000],
+          desc: n => `Lose ${Progress.fmt(n)} of your ships` },
+        { id: 'captures', label: 'CAPTURES',    stat: 'captures',   first: 'FIRST CAPTURE',
+          steps: [1, 10, 100, 1000, 10000],
+          desc: n => `Capture ${Progress.fmt(n)} planet${n === 1 ? '' : 's'}` },
+        { id: 'upgrades', label: 'UPGRADES',    stat: 'upgrades',   first: 'FIRST UPGRADE',
+          steps: [1, 10, 100, 1000],
+          desc: n => `Upgrade planets ${Progress.fmt(n)} time${n === 1 ? '' : 's'}` },
+        { id: 'wins',     label: 'WINS',        stat: 'wins',       first: 'FIRST VICTORY',
+          steps: [1, 10, 50, 100, 300],
+          desc: n => `Win ${Progress.fmt(n)} match${n === 1 ? '' : 'es'} against the CPU` },
+        { id: 'time',     label: 'TIME PLAYED', stat: 'secs',
+          steps: [3600, 36000, 180000, 360000, 1800000],
+          tag: n => (n / 3600) + 'H',
+          desc: n => `Play ${n / 3600} hour${n === 3600 ? '' : 's'} (pauses not counted)` },
+        { id: 'streak',   label: 'WIN STREAK',  stat: 'bestStreak',
+          steps: [3, 5, 10],
+          desc: n => `Win ${n} matches in a row` }
+    ],
+
+    data: null,
+    _list: null,
+    _timer: null,
+
+    fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); },
+    blankStats() { const s = {}; for (const k of this.STAT_KEYS) s[k] = 0; return s; },
+    blank() { return { w: {}, l: {}, maps: {}, wm: {}, lm: {}, fastest: null, extra: {}, stats: this.blankStats() }; },
     factionIds() { return Object.keys(FACTION_DATA); },
     get TOTAL() { const n = this.factionIds().length; return n * (n - 1); },
+    wmKey(mine, enemy, mapId) { return mine + '|' + enemy + '|' + mapId; },
 
     // ---------- save / load ----------
     load() {
@@ -33,30 +76,71 @@ const Progress = {
         const d = this.blank();
         if (raw && typeof raw === 'object') {
             const ids = this.factionIds();
+            const mapCount = GAME_MAPS.length;
             for (const key of ['w', 'l']) {
                 for (const f of ids) for (const e of ids) {
                     const n = raw[key] && raw[key][f] && raw[key][f][e];
                     if (f !== e && typeof n === 'number' && n > 0) (d[key][f] = d[key][f] || {})[e] = Math.max(1, Math.floor(n));
                 }
             }
-            for (let i = 1; i <= GAME_MAPS.length; i++) if (raw.maps && raw.maps[i]) d.maps[i] = true;
+            // per-map results: only keep entries that match a real faction pair and map
+            for (const key of ['wm', 'lm']) {
+                const src = raw[key];
+                if (!src || typeof src !== 'object') continue;
+                for (const f of ids) for (const e of ids) {
+                    if (f === e) continue;
+                    for (let m = 1; m <= mapCount; m++) {
+                        const k = this.wmKey(f, e, m);
+                        const n = src[k];
+                        if (typeof n === 'number' && n > 0) d[key][k] = Math.max(1, Math.floor(n));
+                    }
+                }
+            }
+            for (let i = 1; i <= mapCount; i++) if (raw.maps && raw.maps[i]) d.maps[i] = true;
             if (typeof raw.fastest === 'number' && raw.fastest > 0) d.fastest = raw.fastest;
             for (const b of this.EXTRA) if (raw.extra && raw.extra[b.id]) d.extra[b.id] = true;
+
+            const st = raw.stats || {};
+            for (const k of this.STAT_KEYS) {
+                const v = st[k];
+                if (typeof v === 'number' && Number.isFinite(v) && v > 0) d.stats[k] = v;
+            }
+
+            // Older saves have no counters, but the win/loss tables still say how many matches were played
+            let sumW = 0, sumL = 0;
+            for (const f in d.w) for (const e in d.w[f]) sumW += d.w[f][e];
+            for (const f in d.l) for (const e in d.l[f]) sumL += d.l[f][e];
+            d.stats.wins = Math.max(d.stats.wins, sumW);
+            d.stats.matches = Math.max(d.stats.matches, sumW + sumL);
         }
         this.data = d;
     },
 
     save() {
+        if (this._timer) { clearTimeout(this._timer); this._timer = null; }
         try { localStorage.setItem(this.KEY, JSON.stringify(this.data)); } catch (e) { /* full or blocked */ }
     },
 
+    // Something changed that happens often: save a moment later instead of on every kill
+    touch() {
+        if (!this._timer) this._timer = setTimeout(() => { this._timer = null; this.save(); }, this.SAVE_DELAY);
+    },
+
+    // Save right now if a save is waiting (tab hidden, page closing)
+    flush() {
+        if (this._timer) this.save();
+    },
+
     reset() {
+        if (this._timer) { clearTimeout(this._timer); this._timer = null; }
         this.data = this.blank();
         try { localStorage.removeItem(this.KEY); } catch (e) { /* ignore */ }
     },
 
     // ---------- reading ----------
     count(key, mine, enemy) { return ((this.data[key][mine] || {})[enemy]) || 0; },
+    winsOn(mine, enemy, mapId) { return this.data.wm[this.wmKey(mine, enemy, mapId)] || 0; },
+    lossesOn(mine, enemy, mapId) { return this.data.lm[this.wmKey(mine, enemy, mapId)] || 0; },
 
     // matchups you have won at least once, out of TOTAL
     stars() {
@@ -68,6 +152,37 @@ const Progress = {
     mastered(f) { return this.factionIds().every(e => e === f || this.count('w', f, e) > 0); },
     mapsWon() { return Object.keys(this.data.maps).length; },
 
+    // Beat all 5 enemies as this faction on every map (50 wins)
+    legend(f) {
+        const ids = this.factionIds();
+        return ids.every(e => e === f || GAME_MAPS.every((m, i) => this.winsOn(f, e, i + 1) > 0));
+    },
+
+    // How many of a faction's 50 map matchups are won
+    legendProgress(f) {
+        let n = 0;
+        for (const e of this.factionIds()) {
+            if (e === f) continue;
+            for (let i = 1; i <= GAME_MAPS.length; i++) if (this.winsOn(f, e, i) > 0) n++;
+        }
+        return n;
+    },
+
+    // On one map, some single faction has beaten all 5 enemies
+    mapClear(mapId) {
+        const ids = this.factionIds();
+        return ids.some(f => ids.every(e => e === f || this.winsOn(f, e, mapId) > 0));
+    },
+
+    // On one map, every one of the 30 matchups is won
+    mapConquest(mapId) {
+        const ids = this.factionIds();
+        return ids.every(f => ids.every(e => e === f || this.winsOn(f, e, mapId) > 0));
+    },
+
+    // All 300 matchups
+    champion() { return this.factionIds().every(f => this.legend(f)); },
+
     rank() {
         const stars = this.stars();
         let cur = this.RANKS[0], next = null;
@@ -77,15 +192,52 @@ const Progress = {
         return { name: cur.name, index: this.RANKS.indexOf(cur), stars, next };
     },
 
+    // ---------- badges ----------
+    // Each entry: { id, family, step, name, desc, test }. Badges of one family are the pips of one tile.
+    ladderEntry(L, i) {
+        const n = L.steps[i];
+        const tag = L.tag ? L.tag(n) : this.fmt(n);
+        return {
+            id: L.id + '_' + n,
+            family: L.id,
+            step: i + 1,
+            name: (i === 0 && L.first) ? L.first : `${L.label}: ${tag}`,
+            desc: L.desc(n),
+            test: () => (this.data.stats[L.stat] || 0) >= n
+        };
+    },
+
     badgeList() {
-        const list = [{ id: 'first_win', name: 'FIRST VICTORY', desc: 'Win a match', test: () => this.stars() > 0 }];
+        if (this._list) return this._list;
+        const list = [];
+
+        for (const L of this.LADDERS) L.steps.forEach((n, i) => list.push(this.ladderEntry(L, i)));
+
         for (const f of this.factionIds()) {
             const name = FACTION_DATA[f].name;
-            list.push({ id: 'master_' + f, name: name.toUpperCase() + ' MASTER', desc: 'Beat every other faction as ' + name, test: () => this.mastered(f) });
+            list.push({ id: 'master_' + f, family: 'faction_' + f, step: 1, name: name.toUpperCase() + ' MASTER',
+                desc: 'Beat every other faction as ' + name, test: () => this.mastered(f) });
+            list.push({ id: 'legend_' + f, family: 'faction_' + f, step: 2, name: name.toUpperCase() + ' LEGEND',
+                desc: 'Beat every other faction on all ' + GAME_MAPS.length + ' maps as ' + name, test: () => this.legend(f) });
         }
-        list.push({ id: 'all_maps', name: 'EXPLORER', desc: 'Win on every map', test: () => this.mapsWon() >= GAME_MAPS.length });
-        list.push({ id: 'quick', name: 'QUICK STRIKE', desc: 'Win in under 4 minutes of game time', test: () => this.data.fastest !== null && this.data.fastest < this.QUICK_SECONDS });
-        for (const b of this.EXTRA) list.push({ id: b.id, name: b.name, desc: b.desc, test: () => !!this.data.extra[b.id] });
+
+        GAME_MAPS.forEach((map, i) => {
+            const id = i + 1, name = map.name.toUpperCase();
+            list.push({ id: 'clear_' + id, family: 'map_' + id, step: 1, name: name + ': CLEAR',
+                desc: 'On ' + map.name + ', beat all 5 enemy factions with one faction', test: () => this.mapClear(id) });
+            list.push({ id: 'conquest_' + id, family: 'map_' + id, step: 2, name: name + ': CONQUEST',
+                desc: 'On ' + map.name + ', win every faction matchup', test: () => this.mapConquest(id) });
+        });
+
+        list.push({ id: 'champion', family: 'champion', step: 1, name: 'CHAMPION',
+            desc: 'Earn every LEGEND badge (all ' + (this.TOTAL * GAME_MAPS.length) + ' matchups won)', test: () => this.champion() });
+
+        list.push({ id: 'all_maps', family: 'all_maps', step: 1, name: 'EXPLORER', desc: 'Win on every map', test: () => this.mapsWon() >= GAME_MAPS.length });
+        list.push({ id: 'quick', family: 'quick', step: 1, name: 'QUICK STRIKE', desc: 'Win in under 4 minutes of game time',
+            test: () => this.data.fastest !== null && this.data.fastest < this.QUICK_SECONDS });
+        for (const b of this.EXTRA) list.push({ id: b.id, family: b.id, step: 1, name: b.name, desc: b.desc, test: () => !!this.data.extra[b.id] });
+
+        this._list = list;
         return list;
     },
 
@@ -112,6 +264,27 @@ const Progress = {
         }));
     },
 
+    // ---------- counting during a match ----------
+    // Adds to a lifetime counter. Returns the ladder badges this pushed over a step (to show as pop-ups).
+    bump(stat, n = 1) {
+        const s = this.data.stats;
+        const before = s[stat] || 0;
+        const after = before + n;
+        s[stat] = after;
+        const hits = [];
+        for (const L of this.LADDERS) {
+            if (L.stat !== stat) continue;
+            for (let i = 0; i < L.steps.length; i++) {
+                if (before < L.steps[i] && after >= L.steps[i]) hits.push(this.ladderEntry(L, i));
+            }
+        }
+        this.touch();
+        return hits;
+    },
+
+    // Seconds of unpaused play (call every frame while a match is running)
+    addTime(secs) { return this.bump('secs', secs); },
+
     // Awards an in-match badge. Returns the badge the first time, otherwise null.
     award(id) {
         const b = this.EXTRA.find(x => x.id === id);
@@ -121,18 +294,38 @@ const Progress = {
         return b;
     },
 
+    // Quit a match from the pause menu: no result, but the win streak is broken
+    abandon() {
+        this.data.stats.streak = 0;
+        this.touch();
+    },
+
     // ---------- recording a finished match against the CPU ----------
+    // opts: { flawless, comeback } (only count when you won)
     // Returns what is new: { badges: [badge...], rankUp: 'NAME' | null, newStar: true | false }
-    record(mine, enemy, mapId, won, secs) {
+    record(mine, enemy, mapId, won, secs, opts = {}) {
         const none = { badges: [], rankUp: null, newStar: false };
         if (!FACTION_DATA[mine] || !FACTION_DATA[enemy] || mine === enemy) return none;
 
         const beforeEarned = this.earned(), beforeRank = this.rank();
+        const d = this.data, s = d.stats;
         const key = won ? 'w' : 'l';
-        (this.data[key][mine] = this.data[key][mine] || {})[enemy] = this.count(key, mine, enemy) + 1;
+        (d[key][mine] = d[key][mine] || {})[enemy] = this.count(key, mine, enemy) + 1;
+        s.matches++;
+
+        const mapOk = mapId >= 1 && mapId <= GAME_MAPS.length;
+        const k = this.wmKey(mine, enemy, mapId);
         if (won) {
-            this.data.maps[mapId] = true;
-            if (typeof secs === 'number' && (this.data.fastest === null || secs < this.data.fastest)) this.data.fastest = secs;
+            s.wins++;
+            s.streak++;
+            if (s.streak > s.bestStreak) s.bestStreak = s.streak;
+            if (mapOk) { d.maps[mapId] = true; d.wm[k] = (d.wm[k] || 0) + 1; }
+            if (typeof secs === 'number' && (d.fastest === null || secs < d.fastest)) d.fastest = secs;
+            if (opts.flawless) d.extra.flawless = true;
+            if (opts.comeback) d.extra.comeback = true;
+        } else {
+            s.streak = 0;
+            if (mapOk) d.lm[k] = (d.lm[k] || 0) + 1;
         }
         this.save();
 

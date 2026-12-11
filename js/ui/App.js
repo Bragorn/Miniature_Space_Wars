@@ -11,6 +11,7 @@ class App {
         this.selectedSlotNum = 1;
         this.lastTime = performance.now();
         this.speedBeforeExit = 1;
+        this.matchFlags = { lostPlanet: false, comeback: false };   // tracked per match for the Flawless / Comeback badges
 
         this.factionsList = [];
         this.p1FactionIndex = 0;
@@ -96,6 +97,7 @@ class App {
         $('btn-pause-quit').addEventListener('click', () => this.showQuitConfirm(true));
         $('btn-exit-no').addEventListener('click', () => this.showQuitConfirm(false));
         $('btn-exit-yes').addEventListener('click', () => {
+            if (window.gameManager.gameMode === 'PLAYER_VS_CPU') Progress.abandon();   // quitting breaks the win streak
             this.logger.finish('abandoned');
             this.closePauseMenu();
             this.showMatchSetup();
@@ -112,6 +114,7 @@ class App {
         $('btn-confirm-yes').addEventListener('click', () => this.answerConfirm(true));
         $('btn-confirm-no').addEventListener('click', () => this.answerConfirm(false));
         document.addEventListener('visibilitychange', () => this.onVisibilityChange());
+        window.addEventListener('pagehide', () => Progress.flush());
         $('btn-settings-close').addEventListener('click', () => this.closeSettings());
         this.bindSettingSliders();
     }
@@ -193,16 +196,36 @@ class App {
     }
 
     // ---------- badges earned during a match ----------
+    // Only your own play against the CPU counts (team 1, not spectator games).
+    // Kills: SHIP_KILLED is logged for the attacker. Losses: SHIP_DESTROYED is logged for the ship's owner.
     onGameEvent(type, team, details) {
         const gm = window.gameManager;
-        if (team !== 1 || gm.gameMode !== 'PLAYER_VS_CPU' || this.state !== 'GAME') return;   // only your own play against the CPU
+        if (team !== 1 || gm.gameMode !== 'PLAYER_VS_CPU' || this.state !== 'GAME') return;
+
+        let hits = [];
         if (type === 'PLANET_CAPTURE') {
-            if (details.neutral) this.awardBadge('first_capture');
+            hits = Progress.bump('captures');
         } else if (type === 'PLANET_UPGRADE') {
+            hits = Progress.bump('upgrades');
             if (details.level >= Planet.MAX_TIER_CAP) this.awardBadge('full_power');
         } else if (type === 'SHIP_KILLED') {
+            hits = Progress.bump('kills');
             if (gm.telemetry.summary.team1.shipsKilled === Progress.BREAKER_KILLS) this.awardBadge('breaker');
+        } else if (type === 'SHIP_DESTROYED') {
+            hits = Progress.bump('lost');
+        } else if (type === 'PLANET_LOST') {
+            this.matchFlags.lostPlanet = true;
+            // Down to one planet (or none) after losing one: if you still win, it is a comeback
+            if (gm.planets.filter(p => p.owner === 1).length <= 1) this.matchFlags.comeback = true;
         }
+        this.showLadderHits(hits);
+    }
+
+    // Pop-ups for counters that just passed a step
+    showLadderHits(hits) {
+        if (hits.length === 0) return;
+        for (const b of hits) this.showToast('BADGE UNLOCKED', b.name);
+        this.hud.refreshRank();
     }
 
     awardBadge(id) {
@@ -234,6 +257,7 @@ class App {
 
     // ---------- leaving the tab: open the pause menu so no time is lost ----------
     onVisibilityChange() {
+        if (document.hidden) Progress.flush();
         if (document.hidden && this.state === 'GAME' && window.gameManager.isRunning && !this.isOpen('pause-modal')) {
             this.openPauseMenu();
         }
@@ -435,7 +459,11 @@ class App {
         const extra = document.getElementById('game-over-extra');
         const lines = [];
         if (gm.gameMode === 'PLAYER_VS_CPU') {
-            const res = Progress.record(gm.factionMap[1], gm.factionMap[2], gm.mapId, winningTeam === 1, gm.simTime);
+            const won = winningTeam === 1;
+            const res = Progress.record(gm.factionMap[1], gm.factionMap[2], gm.mapId, won, gm.simTime, {
+                flawless: won && !this.matchFlags.lostPlanet,
+                comeback: won && this.matchFlags.comeback
+            });
             for (const b of res.badges) { lines.push('BADGE UNLOCKED: ' + b.name); this.showToast('BADGE UNLOCKED', b.name); }
             if (res.rankUp) { lines.push('RANK UP: ' + res.rankUp); this.showToast('RANK UP', res.rankUp); }
             this.hud.refreshRank();
@@ -599,6 +627,7 @@ class App {
         this.hud.show();
         Viewport.update(this.canvas);
 
+        this.matchFlags = { lostPlanet: false, comeback: false };
         window.gameManager.start(scaledMap, playerFaction, enemyFaction, this.gameMode);
         this.hud.refreshRank(this.gameMode === 'PLAYER_VS_CPU');
         this.logger.begin(window.gameManager, scaledMap.name);
@@ -609,6 +638,11 @@ class App {
         this.lastTime = timestamp;
 
         if (this.state === 'GAME') {
+            const gm = window.gameManager;
+            // Time played: real seconds while a match vs the CPU is running and not paused
+            if (gm.isRunning && gm.gameSpeed > 0 && gm.gameMode === 'PLAYER_VS_CPU' && !document.hidden) {
+                this.showLadderHits(Progress.addTime(Math.min(deltaTime, 0.25)));
+            }
             window.gameManager.update(deltaTime);
             this.hud.update();
             this.logger.tick();

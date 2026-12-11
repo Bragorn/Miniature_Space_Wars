@@ -147,6 +147,7 @@ class Planet {
 
     captureBy(newOwner, gameManager) {
         this.captureFromNeutral = (this.owner === 0);
+        const previousOwner = this.owner;
         this.owner = newOwner;
         this.costMult = FactionManager.getFaction(newOwner, gameManager).upgradeCostMult;
         this.level = 1;
@@ -161,6 +162,7 @@ class Planet {
 
         gameManager.log('PLANET_CAPTURE', newOwner, { neutral: this.captureFromNeutral });
         gameManager.playSound('planet_capture');
+        if (previousOwner !== 0) gameManager.log('PLANET_LOST', previousOwner);
     }
 
     upgrade(gameManager) {
