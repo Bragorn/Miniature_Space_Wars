@@ -21,7 +21,7 @@
             <button id="btn-speed-3" class="hud-btn" title="Speed 3X (key 3)">3X</button>
             <button id="btn-esc-menu" class="hud-btn hud-btn-esc" title="Menu (Esc)">MENU</button>
         </div>
-        <div id="hud-rank" class="hud-rank hidden" title="Your rank, and badges earned">
+        <div id="hud-rank" class="hud-rank hidden" title="Your rank, and achievements earned">
             <span id="hud-rank-name"></span>
             <span id="hud-rank-pips" class="hud-pips"></span>
             <span id="hud-rank-badges"></span>
@@ -85,7 +85,7 @@
         </div>
     </div>
 
-    <!-- Record: wins against each faction, rank and badges -->
+    <!-- Record: wins against each faction, rank and achievements -->
     <div id="record-modal" class="hidden">
         <div class="howto-card record-card">
             <h2 class="modal-title">RECORD</h2>
@@ -93,7 +93,7 @@
             <p id="record-next" class="record-note"></p>
             <table id="record-grid" class="record-grid"></table>
             <p class="record-note">Rows are the faction you played, columns are the enemy. Numbers are wins-losses against that faction, . = not played yet. Spectator games do not count.</p>
-            <h3 class="record-sub">BADGES</h3>
+            <h3 class="record-sub">ACHIEVEMENTS <span id="record-ach-count"></span></h3>
             <div id="record-badges" class="record-badges"></div>
             <button id="btn-record-close" class="menu-btn btn-primary">CLOSE</button>
         </div>
@@ -133,12 +133,32 @@
         <button id="btn-settings-close" class="menu-btn btn-primary">DONE</button>
     </div>
 
-    <!-- Game Over Modal -->
+    <!-- Results screen (shown when a match ends) -->
     <div id="game-over-modal" class="hidden">
-        <h1 id="game-over-title">VICTORY</h1>
-        <p id="game-over-msg"></p>
+        <div id="results-banner" class="results-banner">
+            <h1 id="game-over-title">VICTORY</h1>
+            <p id="game-over-msg"></p>
+        </div>
+        <div class="results-versus">
+            <span id="results-name1"></span>
+            <span class="results-vs">VS</span>
+            <span id="results-name2"></span>
+        </div>
+        <div class="results-meta">
+            <span id="results-map"></span>
+            <span id="results-time"></span>
+        </div>
+        <div id="results-stats" class="results-stats"></div>
+        <div id="results-ach" class="results-ach hidden">
+            <h3 class="record-sub">ACHIEVEMENTS EARNED</h3>
+            <div id="results-ach-list" class="results-ach-list"></div>
+        </div>
         <p id="game-over-extra" class="hidden"></p>
-        <button id="btn-new-match" class="menu-btn">NEW MATCH</button>  
+        <div class="results-actions">
+            <button id="btn-results-rematch" class="menu-btn btn-primary">REMATCH</button>
+            <button id="btn-new-match" class="menu-btn">NEW MATCH</button>
+            <button id="btn-results-menu" class="menu-btn">MAIN MENU</button>
+        </div>
     </div>
 
     <div id="ui-overlay">
@@ -173,6 +193,7 @@
                         <div id="p1-faction-display" class="arcade-faction-name">REMNANTS</div>
                         <button class="arcade-arrow-btn" id="p1-next">></button>
                     </div>
+                    <div id="p1-faction-info" class="faction-info"></div>
                 </div>
 
                 <!-- Center: VS badge -->
@@ -188,6 +209,7 @@
                         <div id="p2-faction-display" class="arcade-faction-name">PROTOCOL</div>
                         <button class="arcade-arrow-btn" id="p2-next">></button>
                     </div>
+                    <div id="p2-faction-info" class="faction-info"></div>
                 </div>
             </div>
 
@@ -196,6 +218,7 @@
                 <h3>SELECT ARENA</h3>
                 <div id="slot-buttons" class="map-grid"></div>
                 <div id="map-description" class="map-description"></div>
+                <div id="map-progress" class="map-progress"></div>
             </div>
 
             <!-- Bottom Action Row -->

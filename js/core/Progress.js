@@ -6,6 +6,7 @@
 //   maps    maps you have won on
 //   stats   lifetime counters (kills, ships lost, captures, upgrades, wins, matches, seconds played, streaks)
 //   extra   one-time badges handed out during a match
+//   seen    badges the player has already looked at on the Record screen (the rest show as NEW)
 // Every badge is worked out from that data, so there is nothing else to keep in sync.
 const Progress = {
     KEY: 'osw_progress_v1',
@@ -64,7 +65,7 @@ const Progress = {
 
     fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); },
     blankStats() { const s = {}; for (const k of this.STAT_KEYS) s[k] = 0; return s; },
-    blank() { return { w: {}, l: {}, maps: {}, wm: {}, lm: {}, fastest: null, extra: {}, stats: this.blankStats() }; },
+    blank() { return { w: {}, l: {}, maps: {}, wm: {}, lm: {}, fastest: null, extra: {}, seen: {}, stats: this.blankStats() }; },
     factionIds() { return Object.keys(FACTION_DATA); },
     get TOTAL() { const n = this.factionIds().length; return n * (n - 1); },
     wmKey(mine, enemy, mapId) { return mine + '|' + enemy + '|' + mapId; },
@@ -114,6 +115,16 @@ const Progress = {
             d.stats.matches = Math.max(d.stats.matches, sumW + sumL);
         }
         this.data = d;
+
+        // NEW markers: anything already earned when this save was made counts as seen
+        const earnedNow = this.earned();
+        if (raw && typeof raw === 'object') {
+            if (raw.seen && typeof raw.seen === 'object') {
+                for (const id in raw.seen) if (raw.seen[id] && earnedNow[id]) d.seen[id] = true;
+            } else {
+                for (const id in earnedNow) if (earnedNow[id]) d.seen[id] = true;
+            }
+        }
     },
 
     save() {
@@ -262,6 +273,103 @@ const Progress = {
                 return { state: w > 0 ? 'win' : l > 0 ? 'loss' : 'none', w, l };
             })
         }));
+    },
+
+    // ---------- achievements screen ----------
+    // Which badges were earned but not yet looked at on the Record screen
+    newIds() {
+        const e = this.earned();
+        return Object.keys(e).filter(id => e[id] && !this.data.seen[id]);
+    },
+    unseenCount() { return this.newIds().length; },
+    markAllSeen() {
+        const ids = this.newIds();
+        if (ids.length === 0) return;
+        for (const id of ids) this.data.seen[id] = true;
+        this.save();
+    },
+
+    // Screen groups. Ladders are picked by id, the rest by the start of the family id.
+    CATEGORIES: [
+        { id: 'combat',   label: 'COMBAT',   ladders: ['kills', 'lost', 'captures', 'upgrades'] },
+        { id: 'career',   label: 'CAREER',   ladders: ['wins', 'time', 'streak'] },
+        { id: 'factions', label: 'FACTIONS', prefix: 'faction_' },
+        { id: 'maps',     label: 'MAPS',     prefix: 'map_' },
+        { id: 'special',  label: 'SPECIAL' }
+    ],
+
+    beatenCount(f) { return this.factionIds().filter(e => e !== f && this.count('w', f, e) > 0).length; },
+    mapBest(mapId) {
+        const ids = this.factionIds();
+        return Math.max(...ids.map(f => ids.filter(e => e !== f && this.winsOn(f, e, mapId) > 0).length));
+    },
+    mapCells(mapId) {
+        const ids = this.factionIds();
+        let n = 0;
+        for (const f of ids) for (const e of ids) if (f !== e && this.winsOn(f, e, mapId) > 0) n++;
+        return n;
+    },
+
+    // Short "x/y" text for the next step of a family ('' when finished or nothing to count)
+    familyProgress(fam, done, total) {
+        if (done >= total) return '';
+        const L = this.LADDERS.find(l => l.id === fam);
+        if (L) {
+            const v = this.data.stats[L.stat] || 0;
+            const target = L.steps[done];
+            if (L.id === 'time') return (v / 3600).toFixed(1) + '/' + L.tag(target);
+            return this.fmt(Math.floor(v)) + '/' + this.fmt(target);
+        }
+        if (fam.startsWith('faction_')) {
+            const f = fam.slice(8);
+            return done === 0 ? this.beatenCount(f) + '/' + (this.factionIds().length - 1) : this.legendProgress(f) + '/' + ((this.factionIds().length - 1) * GAME_MAPS.length);
+        }
+        if (fam.startsWith('map_')) {
+            const id = Number(fam.slice(4));
+            return done === 0 ? this.mapBest(id) + '/' + (this.factionIds().length - 1) : this.mapCells(id) + '/' + this.TOTAL;
+        }
+        if (fam === 'champion') return this.factionIds().reduce((n, f) => n + this.legendProgress(f), 0) + '/' + (this.TOTAL * GAME_MAPS.length);
+        if (fam === 'all_maps') return this.mapsWon() + '/' + GAME_MAPS.length;
+        return '';
+    },
+
+    familyTitle(fam, steps) {
+        const L = this.LADDERS.find(l => l.id === fam);
+        if (L) return L.label;
+        if (fam.startsWith('faction_')) return FACTION_DATA[fam.slice(8)].name.toUpperCase();
+        if (fam.startsWith('map_')) return GAME_MAPS[Number(fam.slice(4)) - 1].name.toUpperCase();
+        return steps[0].name;
+    },
+
+    // Everything the achievements screen needs:
+    // [{ id, label, earned, total, items: [{ id, title, steps: [{id, name, desc, earned, isNew}], done, total, complete, hasNew, next, progress }] }]
+    families() {
+        const earned = this.earned();
+        const byFamily = new Map();
+        for (const b of this.badgeList()) {
+            if (!byFamily.has(b.family)) byFamily.set(b.family, []);
+            byFamily.get(b.family).push(b);
+        }
+        const cats = this.CATEGORIES.map(c => ({ id: c.id, label: c.label, earned: 0, total: 0, items: [] }));
+        const catIndex = (fam) => {
+            let i = this.CATEGORIES.findIndex(c => (c.ladders && c.ladders.includes(fam)) || (c.prefix && fam.startsWith(c.prefix)));
+            return i >= 0 ? i : this.CATEGORIES.length - 1;
+        };
+        for (const [fam, list] of byFamily) {
+            const steps = list.map(b => ({ id: b.id, name: b.name, desc: b.desc, earned: !!earned[b.id], isNew: !!earned[b.id] && !this.data.seen[b.id] }));
+            const done = steps.filter(x => x.earned).length;
+            const cat = cats[catIndex(fam)];
+            cat.items.push({
+                id: fam, title: this.familyTitle(fam, list), steps, done, total: steps.length,
+                complete: done === steps.length,
+                hasNew: steps.some(x => x.isNew),
+                next: steps.find(x => !x.earned) || null,
+                progress: this.familyProgress(fam, done, steps.length)
+            });
+            cat.earned += done;
+            cat.total += steps.length;
+        }
+        return cats;
     },
 
     // ---------- counting during a match ----------

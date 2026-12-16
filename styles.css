@@ -42,7 +42,7 @@ html, body {
     height: 100%;
     overflow: hidden;
     background-color: #060912;
-    color: #e2e8f0;
+    color: #ffffff;
 }
 
 #game {
@@ -160,9 +160,6 @@ html, body {
 
 
 
-#game-over-modal {
-    z-index: 100;
-}
 
 #confirm-modal {
     z-index: 500;   /* above settings */
@@ -177,8 +174,7 @@ html, body {
 }
 
 #pause-confirm p,
-#confirm-modal p,
-#game-over-msg {
+#confirm-modal p {
     color: var(--c-text);
     margin-bottom: var(--s3);
     line-height: 1.5;
@@ -189,9 +185,6 @@ html, body {
     padding: var(--s3);
 }
 
-#game-over-title {
-    margin-bottom: var(--s3);
-}
 
 .pause-actions {
     display: flex;
@@ -211,7 +204,8 @@ html, body {
 /* Popups block everything behind them (HUD buttons, canvas drags) */
 #pause-modal::before,
 #settings-modal::before,
-#confirm-modal::before {
+#confirm-modal::before,
+#game-over-modal::before {
     content: '';
     position: absolute;
     inset: -200vmax;
@@ -607,7 +601,7 @@ input[type=range]::-moz-range-thumb {
     line-height: 12px;
 }
 /* ================= RECORD, RESET, VERSION ================= */
-.record-card { width: 580px; }
+.record-card { width: 660px; }
 
 .record-rank {
     color: var(--c-text);
@@ -617,7 +611,6 @@ input[type=range]::-moz-range-thumb {
 
 .record-note {
     color: var(--c-text);
-    opacity: 0.7;
     line-height: 1.5;
     margin-bottom: var(--s3);
 }
@@ -637,8 +630,7 @@ input[type=range]::-moz-range-thumb {
 
 .record-grid .rc { border: 1px solid var(--c-line); }
 .record-grid .rc.win { background: var(--c-text); color: var(--c-bg); }
-.record-grid .rc.none { opacity: 0.35; }
-.record-grid .rc.self { border-color: transparent; opacity: 0.3; }
+.record-grid .rc.self { border-color: transparent; }
 
 .record-sub {
     color: var(--c-text);
@@ -646,33 +638,14 @@ input[type=range]::-moz-range-thumb {
     margin: var(--s3) 0 var(--s2);
 }
 
-.record-badges {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: var(--s2) var(--s3);
-    margin-bottom: var(--s3);
-    text-align: left;
-}
-
-.badge { color: var(--c-text); opacity: 0.4; line-height: 1.4; }
-.badge.earned { opacity: 1; }
-.badge-name, .badge-desc { display: block; }
-.badge-desc { opacity: 0.7; }
 
 .setting-reset { margin: var(--s3) 0 var(--s2); }
 .reset-msg { min-height: 1.4em; margin-top: var(--s1); color: var(--c-text); }
 
-#game-over-extra {
-    margin-bottom: var(--s3);
-    color: var(--c-text);
-    line-height: 1.6;
-    white-space: pre-line;
-}
 
 .version-label {
     margin-top: var(--s3);
     color: var(--c-text);
-    opacity: 0.5;
 }
 
 /* ================= RANK BOX + POP-UPS ================= */
@@ -722,4 +695,238 @@ input[type=range]::-moz-range-thumb {
     transition: opacity 0.3s;
 }
 .toast.show { opacity: 1; }
-.toast-title { display: block; opacity: 0.6; letter-spacing: 1px; }
+.toast-title { display: block; letter-spacing: 1px; }
+
+/* ================= FACTION CARDS (stats under the selector) ================= */
+.faction-info {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+}
+
+.faction-tagline {
+    margin-bottom: var(--s1);
+    color: var(--c-text);
+    text-align: center;
+    letter-spacing: 1px;
+}
+
+.stat-row {
+    display: grid;
+    grid-template-columns: 84px 1fr 60px;
+    align-items: center;
+    gap: var(--s2);
+    color: var(--c-text);
+    text-align: left;
+}
+
+.stat-val { text-align: right; white-space: nowrap; }
+
+.stat-bar {
+    height: 7px;
+    border: 1px solid var(--c-line);
+}
+
+.stat-fill {
+    height: 100%;
+    background: var(--c-text);   /* JS sets the faction color */
+}
+
+/* ================= ACHIEVEMENTS (Record screen) ================= */
+.record-sub span { margin-left: var(--s2); }
+
+.record-badges {
+    display: block;
+    margin-bottom: var(--s3);
+    text-align: left;
+}
+
+.ach-cat {
+    display: flex;
+    justify-content: space-between;
+    margin: var(--s3) 0 var(--s2);
+    padding-bottom: var(--s1);
+    color: var(--c-text);
+    letter-spacing: 1px;
+    border-bottom: 1px solid var(--c-line);
+}
+
+.ach-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s2);
+}
+
+/* A tile is one achievement family: outlined = still going, filled white = finished */
+.ach {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    padding: var(--s2);
+    color: var(--c-text);
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+    line-height: 1.4;
+}
+
+.ach.complete {
+    color: var(--c-bg);
+    background: var(--c-text);
+}
+
+.ach.new {
+    outline: 1px solid var(--c-text);
+    outline-offset: 2px;
+}
+
+.ach-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--s2);
+}
+
+.ach-name { letter-spacing: 1px; }
+
+.ach-new {
+    padding: 0 var(--s1);
+    color: var(--c-bg);
+    background: var(--c-text);
+    border: 1px solid var(--c-bg);
+}
+.ach:not(.complete) .ach-new { border-color: var(--c-text); }
+
+.ach-pips { display: flex; gap: 2px; flex: none; }
+.ach-pips i {
+    display: block;
+    width: 6px;
+    height: 6px;
+    border: 1px solid var(--c-text);
+}
+.ach-pips i.on { background: var(--c-text); }
+.ach.complete .ach-pips i { border-color: var(--c-bg); }
+.ach.complete .ach-pips i.on { background: var(--c-bg); }
+
+.ach-foot {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s2);
+}
+.ach-prog { flex: none; white-space: nowrap; }
+
+/* ================= RESULTS SCREEN ================= */
+#game-over-modal {
+    z-index: 250;
+    width: 460px;
+    max-width: 94vw;
+    padding: var(--s4);
+}
+
+.results-banner {
+    margin-bottom: var(--s3);
+    padding: var(--s3) var(--s2);
+    line-height: 1.6;
+    letter-spacing: 2px;
+}
+
+/* Victory: solid block in the winner's color. Defeat: dashed outline, no fill. */
+.results-banner.victory {
+    color: var(--result-ink, #000000);
+    background: var(--result-color, #ffffff);
+    border: 1px solid var(--result-color, #ffffff);
+}
+.results-banner.defeat {
+    color: var(--result-color, #ffffff);
+    background: var(--c-bg);
+    border: 1px dashed var(--result-color, #ffffff);
+}
+
+#game-over-title { margin-bottom: var(--s1); letter-spacing: 3px; }
+
+.results-versus {
+    display: flex;
+    justify-content: center;
+    gap: var(--s3);
+    margin-bottom: var(--s2);
+    letter-spacing: 1px;
+}
+.results-vs { color: var(--c-text); }
+
+.results-meta {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: var(--s3);
+    padding: var(--s1) 0;
+    color: var(--c-text);
+    border-top: 1px solid var(--c-line);
+    border-bottom: 1px solid var(--c-line);
+}
+
+.results-stats {
+    display: grid;
+    grid-template-columns: 1fr 100px 100px;
+    gap: var(--s2) var(--s3);
+    margin-bottom: var(--s3);
+    color: var(--c-text);
+    text-align: left;
+}
+.results-stats > span:nth-child(3n+2),
+.results-stats > span:nth-child(3n) { text-align: right; }
+.results-stats .head { letter-spacing: 1px; padding-bottom: var(--s1); border-bottom: 1px solid var(--c-line); }
+
+.results-ach { margin-bottom: var(--s3); }
+.results-ach .record-sub { margin: 0 0 var(--s2); }
+.results-ach-list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s1);
+    max-height: 28vh;
+    overflow-y: auto;
+    text-align: left;
+}
+.results-ach-item {
+    padding: var(--s1) var(--s2);
+    color: var(--c-bg);
+    background: var(--c-text);
+    line-height: 1.4;
+}
+.results-ach-item span { display: block; }
+.results-ach-more { color: var(--c-text); text-align: left; }
+
+#game-over-extra {
+    margin-bottom: var(--s3);
+    color: var(--c-text);
+    line-height: 1.6;
+    white-space: pre-line;
+}
+
+.results-actions {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+}
+
+/* ================= MAP PROGRESS ================= */
+.map-thumb { position: relative; }
+
+/* small tag in the corner of each map picture: matchups won out of 30 */
+.map-thumb-prog {
+    position: absolute;
+    top: var(--s1);
+    right: var(--s1);
+    padding: 0 var(--s1);
+    color: var(--c-text);
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+}
+.map-thumb-prog.done {
+    color: var(--c-bg);
+    background: var(--c-text);
+}
+
+.map-progress {
+    margin-top: var(--s2);
+    color: var(--c-text);
+    line-height: 1.4;
+}
