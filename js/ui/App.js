@@ -565,6 +565,7 @@ class App {
         const f1 = FACTION_DATA[gm.factionMap[1]];
         const f2 = FACTION_DATA[gm.factionMap[2]];
         const winner = won ? f1 : f2;
+        AudioManager.play(spectator || won ? 'victory' : 'defeat');
 
         // Banner: victory is a solid block in the winner's color, defeat is a dashed outline in the enemy's color
         const banner = $('results-banner');

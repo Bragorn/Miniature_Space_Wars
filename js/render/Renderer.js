@@ -10,8 +10,9 @@ class Renderer {
         this.ctx.setTransform(1, 0, 0, 1, 0, 0);
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
         this.drawStars(gameManager);
+        
         Viewport.apply(this.ctx);
-
+        this.drawSupplyLines(gameManager, controls);
         controls.draw(this.ctx);
 
         this.drawPlanets(gameManager);
@@ -19,6 +20,28 @@ class Renderer {
         this.drawExplosions(gameManager);
         this.drawAllPlanetInfo(gameManager);
         this.ctx.setTransform(1, 0, 0, 1, 0, 0);
+    }
+
+    drawSupplyLines(gameManager, controls) {
+        const lines = gameManager.supplyLines;
+        if (!lines || lines.length === 0) return;
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.lineWidth = SUPPLY_LINE_WIDTH;
+        for (const line of lines) {
+            const e = gameManager.supplyLineEnds(line);
+            const hover = controls && controls.hoverLine === line;
+            const friendly = line.target.owner === line.owner;
+            ctx.strokeStyle = FactionManager.getColor(line.owner, gameManager);
+            ctx.globalAlpha = hover ? 0.95 : SUPPLY_LINE_ALPHA;
+            ctx.setLineDash(friendly ? SUPPLY_DASH_FRIENDLY : SUPPLY_DASH_HOSTILE);
+            ctx.lineDashOffset = -gameManager.simTime * SUPPLY_FLOW_SPEED;   // dashes flow toward the target, and stop when paused
+            ctx.beginPath();
+            ctx.moveTo(e.x1, e.y1);
+            ctx.lineTo(e.x2, e.y2);
+            ctx.stroke();
+        }
+        ctx.restore();
     }
 
     // ================= PLANETS =================
@@ -169,7 +192,7 @@ class Renderer {
     // One planet: the claim number if neutral, the text lines if owned
     drawPlanetInfo(planet, gameManager, sx, sy) {
         if (planet.owner === 0) {
-            this.drawClaimCount(planet, sx, sy);
+            this.drawClaimCount(planet, sx, sy, gameManager);
             return;
         }
 
@@ -203,12 +226,18 @@ class Renderer {
 
     // Neutral planets: one number, the ships the leading team still has to land to claim it.
     // Once it is claimed, the planet shows its normal info lines instead.
-    drawClaimCount(planet, sx, sy) {
-        if (planet.claimOwner === 0) return;
+    drawClaimCount(planet, sx, sy, gameManager) {
+        let left, alpha = 1;
+        if (planet.claimOwner === 0) {
+            if (gameManager.gameMode === 'CPU_VS_CPU') return;
+            left = FactionManager.getFaction(1, gameManager).neutralCaptureCost;   // your cost, shown dimmer
+            alpha = 0.5;
+        } else {
+            left = Math.max(0, planet.claimCost - Math.floor(planet.upgradeProgress));
+        }
         const ctx = this.ctx;
-        const left = Math.max(0, planet.claimCost - Math.floor(planet.upgradeProgress));
-
         ctx.save();
+        ctx.globalAlpha = alpha;
         ctx.font = 'bold 9px sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';

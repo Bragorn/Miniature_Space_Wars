@@ -9,6 +9,7 @@ class GameManager {
         this.telemetry = new TelemetryCollector();
         this.gameMode = 'PLAYER_VS_CPU';
         this.headless = false;   // true = skip visual-only work (sim.html sets this)
+        this.supplyLines = [];
 
         this.factionMap = {
             0: 'NEUTRAL',
@@ -99,6 +100,7 @@ class GameManager {
         this.accumulator = 0;
         this.speedBeforePause = 1;
         this.telemetry.reset();
+        this.supplyLines = [];
     }
 
     loadMap(mapData) {
@@ -197,6 +199,39 @@ class GameManager {
         });
     }
 
+    // ---------- supply lines ----------
+    // One outgoing line per planet. Every ship that sits in orbit at the source is sent to the target.
+    setSupplyLine(source, target) {
+        if (!source || !target || source === target || source.owner === 0) return;
+        this.supplyLines = this.supplyLines.filter(l => l.source !== source);
+        this.supplyLines.push({ source, target, owner: source.owner });
+        this.dispatchFleet(source, target, 1);   // ships already in orbit leave right away
+    }
+
+    removeSupplyLine(line) {
+        this.supplyLines = this.supplyLines.filter(l => l !== line);
+    }
+
+    clearSupplyLineFrom(source) {
+        this.supplyLines = this.supplyLines.filter(l => l.source !== source);
+    }
+
+    // Line endpoints, pushed sideways so opposite lines don't overlap (shared by drawing and clicking)
+    supplyLineEnds(line) {
+        const dx = line.target.x - line.source.x, dy = line.target.y - line.source.y;
+        const len = Math.max(1, Math.hypot(dx, dy));
+        const ox = (-dy / len) * SUPPLY_LINE_OFFSET, oy = (dx / len) * SUPPLY_LINE_OFFSET;
+        return { x1: line.source.x + ox, y1: line.source.y + oy, x2: line.target.x + ox, y2: line.target.y + oy };
+    }
+
+    updateSupplyLines() {
+        if (this.supplyLines.length === 0) return;
+        this.supplyLines = this.supplyLines.filter(l => l.source.owner === l.owner);   // lost the source: line is gone
+        for (const l of this.supplyLines) {
+            if ((this.frameStats.orbiting.get(l.source) || 0) > 0) this.dispatchFleet(l.source, l.target, 1);
+        }
+    }
+
     gridKey(cx, cy) {
         return (cx + 100) * 1024 + (cy + 100);
     }
@@ -267,6 +302,7 @@ class GameManager {
         this.simTime += dt;
         this.planets.forEach(p => p.update(dt, this));
         this.ships.forEach(s => s.update(dt, this));
+        this.updateSupplyLines();
 
         if (this.aiController1) this.aiController1.update(dt);
         if (this.aiController2) this.aiController2.update(dt);

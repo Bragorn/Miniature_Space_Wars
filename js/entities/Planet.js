@@ -161,7 +161,10 @@ class Planet {
         this.captureWaveAge = 0;
 
         gameManager.log('PLANET_CAPTURE', newOwner, { neutral: this.captureFromNeutral });
-        gameManager.playSound('planet_capture');
+        const spectating = gameManager.gameMode === 'CPU_VS_CPU';
+        if (spectating || newOwner === 1) gameManager.playSound('planet_capture');
+        else if (previousOwner === 1) gameManager.playSound('planet_lost');
+        
         if (previousOwner !== 0) gameManager.log('PLANET_LOST', previousOwner);
     }
 
