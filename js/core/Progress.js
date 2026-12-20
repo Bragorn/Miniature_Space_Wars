@@ -13,25 +13,28 @@ const Progress = {
     QUICK_SECONDS: 240,   // "Quick Strike" badge: win in under this many seconds of game time
     SAVE_DELAY: 2000,     // ms: counters that change often (kills, time) are saved a moment after the last change
     SHORT: { REMNANTS: 'REM', MOUNTAINBORN: 'MTN', VESPID: 'VSP', PROTOCOL: 'PRO', STATIC: 'STA', CROWN: 'CRN' },
+    // Ranks: each rank name has TIERS_PER_RANK stripes (PILOT I, PILOT II ...). Total steps = ranks x stripes.
     RANKS: [
-        { at: 0,  name: 'RECRUIT' },
-        { at: 5,  name: 'PILOT' },
-        { at: 10, name: 'LIEUTENANT' },
-        { at: 15, name: 'CAPTAIN' },
-        { at: 22, name: 'COMMANDER' },
-        { at: 30, name: 'ADMIRAL' }
+        { name: 'RECRUIT' }, { name: 'PILOT' }, { name: 'LIEUTENANT' },
+        { name: 'CAPTAIN' }, { name: 'COMMANDER' }, { name: 'ADMIRAL' }
     ],
-    BREAKER_KILLS: 150,   // "Shipbreaker" badge: enemy ships destroyed in one match
+    TIERS_PER_RANK: 3,        // 2 = 12 steps, 3 = 18 steps, 1 = just the 6 names
+    XP_STEP_BASE: 100,        // XP for the first promotion
+    XP_STEP_GROWTH: 75,       // each later promotion costs this much more than the one before
+    // XP per match against the CPU. Set any bonus to 0 to switch it off.
+    XP: { finish: 25, win: 75, newMatchup: 100, flawless: 20, comeback: 20, quick: 20 },
+
+    BREAKER_KILLS: 500,   // "Shipbreaker" badge: enemy ships destroyed in one match
 
     // One-time badges handed out during or at the end of a match (Progress.award or the opts of record)
     EXTRA: [
         { id: 'full_power', name: 'FULL POWER',  desc: 'Upgrade a planet to level 3' },
-        { id: 'breaker',    name: 'SHIPBREAKER', desc: 'Destroy 150 enemy ships in one match' },
+        { id: 'breaker',    name: 'SHIPBREAKER', desc: 'Destroy 500 enemy ships in one match' },
         { id: 'flawless',   name: 'FLAWLESS',    desc: 'Win without losing a planet' },
         { id: 'comeback',   name: 'COMEBACK',    desc: 'Win after being down to one planet' }
     ],
 
-    STAT_KEYS: ['kills', 'lost', 'captures', 'upgrades', 'wins', 'matches', 'secs', 'streak', 'bestStreak'],
+    STAT_KEYS: ['kills', 'lost', 'captures', 'upgrades', 'wins', 'matches', 'secs', 'streak', 'bestStreak', 'xp'],
 
     // Ladders: one badge family each, one badge per step. stat = which counter fills it.
     LADDERS: [
@@ -61,6 +64,7 @@ const Progress = {
 
     data: null,
     _list: null,
+    _levels: null,
     _timer: null,
 
     fmt(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ','); },
@@ -194,13 +198,34 @@ const Progress = {
     // All 300 matchups
     champion() { return this.factionIds().every(f => this.legend(f)); },
 
-    rank() {
-        const stars = this.stars();
-        let cur = this.RANKS[0], next = null;
-        for (let i = 0; i < this.RANKS.length; i++) {
-            if (stars >= this.RANKS[i].at) { cur = this.RANKS[i]; next = this.RANKS[i + 1] || null; }
+    // Every promotion step, with the total XP needed to reach it
+    levelTable() {
+        if (this._levels) return this._levels;
+        const roman = ['I', 'II', 'III', 'IV', 'V'];
+        const per = Math.max(1, this.TIERS_PER_RANK);
+        const out = [];
+        let at = 0;
+        for (let r = 0; r < this.RANKS.length; r++) {
+            for (let t = 0; t < per; t++) {
+                if (out.length > 0) at += this.XP_STEP_BASE + this.XP_STEP_GROWTH * (out.length - 1);
+                out.push({ index: out.length, rankIndex: r, at,
+                    name: this.RANKS[r].name + (per > 1 ? ' ' + roman[t] : '') });
+            }
         }
-        return { name: cur.name, index: this.RANKS.indexOf(cur), stars, next };
+        this._levels = out;
+        return out;
+    },
+
+    rank() {
+        const xp = this.data.stats.xp || 0;
+        const table = this.levelTable();
+        let i = 0;
+        while (i + 1 < table.length && xp >= table[i + 1].at) i++;
+        const cur = table[i], next = table[i + 1] || null;
+        return {
+            name: cur.name, index: cur.rankIndex, level: i, xp, stars: this.stars(), next,
+            frac: next ? (xp - cur.at) / (next.at - cur.at) : 1
+        };
     },
 
     // ---------- badges ----------
@@ -412,7 +437,7 @@ const Progress = {
     // opts: { flawless, comeback } (only count when you won)
     // Returns what is new: { badges: [badge...], rankUp: 'NAME' | null, newStar: true | false }
     record(mine, enemy, mapId, won, secs, opts = {}) {
-        const none = { badges: [], rankUp: null, newStar: false };
+        const none = { badges: [], rankUp: null, newStar: false, xpLines: [], xpGain: 0, rank: this.rank() };
         if (!FACTION_DATA[mine] || !FACTION_DATA[enemy] || mine === enemy) return none;
 
         const beforeEarned = this.earned(), beforeRank = this.rank();
@@ -423,7 +448,9 @@ const Progress = {
 
         const mapOk = mapId >= 1 && mapId <= GAME_MAPS.length;
         const k = this.wmKey(mine, enemy, mapId);
+        let newMatchup = false;
         if (won) {
+            newMatchup = this.count('w', mine, enemy) === 1;   // first ever win for this pair
             s.wins++;
             s.streak++;
             if (s.streak > s.bestStreak) s.bestStreak = s.streak;
@@ -435,13 +462,28 @@ const Progress = {
             s.streak = 0;
             if (mapOk) d.lm[k] = (d.lm[k] || 0) + 1;
         }
+
+        // Experience: the same for every faction
+        const X = this.XP;
+        const all = [['MATCH FINISHED', X.finish]];
+        if (won) {
+            all.push(['VICTORY', X.win]);
+            if (newMatchup) all.push(['NEW MATCHUP', X.newMatchup]);
+            if (opts.flawless) all.push(['FLAWLESS', X.flawless]);
+            if (opts.comeback) all.push(['COMEBACK', X.comeback]);
+            if (typeof secs === 'number' && secs < this.QUICK_SECONDS) all.push(['QUICK STRIKE', X.quick]);
+        }
+        const xpLines = all.filter(l => l[1] > 0);
+        const xpGain = xpLines.reduce((n, l) => n + l[1], 0);
+        s.xp = (s.xp || 0) + xpGain;
         this.save();
 
         const afterEarned = this.earned(), afterRank = this.rank();
         return {
             badges: this.badgeList().filter(b => afterEarned[b.id] && !beforeEarned[b.id]),
             rankUp: afterRank.name !== beforeRank.name ? afterRank.name : null,
-            newStar: afterRank.stars > beforeRank.stars
+            newStar: afterRank.stars > beforeRank.stars,
+            xpLines, xpGain, rank: afterRank
         };
     }
 };

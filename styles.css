@@ -659,7 +659,7 @@ input[type=range]::-moz-range-thumb {
     border: 1px solid var(--c-line);
 }
 
-#hud-rank-name { min-width: 10ch; }   /* "LIEUTENANT" is the longest rank, so the tab never resizes */
+#hud-rank-name { min-width: 14ch; }   /* "LIEUTENANT" is the longest rank, so the tab never resizes */
 #hud-rank-badges { min-width: 5ch; text-align: right; }
 
 .hud-pips { display: flex; gap: 2px; }
@@ -929,4 +929,24 @@ input[type=range]::-moz-range-thumb {
     margin-top: var(--s2);
     color: var(--c-text);
     line-height: 1.4;
+}
+
+/* ================= RESULTS: EXPERIENCE ================= */
+.results-xp { margin-bottom: var(--s3); }
+.results-xp .record-sub { margin: 0 0 var(--s2); }
+.results-xp-lines {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: var(--s1) var(--s3);
+    margin-bottom: var(--s3);
+    color: var(--c-text);
+    text-align: left;
+}
+.results-xp-lines span:nth-child(2n) { text-align: right; }
+.results-xp-lines .total { padding-top: var(--s1); border-top: 1px solid var(--c-line); }
+.results-rankline {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: var(--s1);
+    color: var(--c-text);
 }

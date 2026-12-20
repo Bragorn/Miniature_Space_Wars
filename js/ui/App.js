@@ -302,9 +302,9 @@ class App {
 
     renderRecord() {
         const rank = Progress.rank();
-        document.getElementById('record-rank').textContent = `RANK: ${rank.name}   MATCHUPS BEATEN: ${rank.stars}/${Progress.TOTAL}`;
+        document.getElementById('record-rank').textContent = `RANK: ${rank.name}   XP: ${rank.xp}   MATCHUPS BEATEN: ${rank.stars}/${Progress.TOTAL}`;
         document.getElementById('record-next').textContent = rank.next
-            ? `Next rank: ${rank.next.name} at ${rank.next.at} matchups beaten`
+            ? `Next rank: ${rank.next.name} at ${rank.next.at} XP (${rank.next.at - rank.xp} to go)`
             : 'Highest rank reached';
 
         const table = document.getElementById('record-grid');
@@ -619,6 +619,7 @@ class App {
         // Matches against the CPU count toward rank and achievements. Spectator games do not.
         const lines = [];
         let earned = [];
+        $('results-xp').classList.add('hidden');
         if (!spectator) {
             const res = Progress.record(gm.factionMap[1], gm.factionMap[2], gm.mapId, won, gm.simTime, {
                 flawless: won && !this.matchFlags.lostPlanet,
@@ -630,6 +631,7 @@ class App {
             if (res.rankUp) lines.push('RANK UP: ' + res.rankUp);
             else if (res.newStar) lines.push('NEW MATCHUP BEATEN: ' + Progress.stars() + '/' + Progress.TOTAL);
             this.hud.refreshRank();
+            this.renderXp(res);
         }
 
         const list = $('results-ach-list');
@@ -660,6 +662,30 @@ class App {
         $('hud-top-center').inert = true;   // lock the HUD behind the results
         if (document.activeElement) document.activeElement.blur();
         $('game-over-modal').classList.remove('hidden');
+    }
+
+    // XP breakdown, current rank and the bar toward the next step
+    renderXp(res) {
+        const $ = (id) => document.getElementById(id);
+        const list = $('results-xp-lines');
+        list.innerHTML = '';
+        const add = (label, amount, cls) => {
+            const a = document.createElement('span');
+            const b = document.createElement('span');
+            a.textContent = label;
+            b.textContent = amount;
+            if (cls) { a.className = cls; b.className = cls; }
+            list.append(a, b);
+        };
+        for (const [label, amt] of res.xpLines) add(label, '+' + amt);
+        add('TOTAL XP', '+' + res.xpGain, 'total');
+
+        const r = res.rank;
+        $('results-rank-name').textContent = r.name;
+        $('results-rank-next').textContent = r.next ? (r.next.at - r.xp) + ' XP TO ' + r.next.name : 'TOP RANK';
+        $('results-xp-fill').style.width = Math.round(r.frac * 100) + '%';
+        $('results-xp').classList.remove('hidden');
+        if (res.rankUp) AudioManager.play('rank_up');
     }
 
     clearScreen() {
