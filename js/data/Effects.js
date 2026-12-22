@@ -40,15 +40,15 @@ const FIREBALL_BROWN_AT = 0.6;             // fraction of the life when it has t
 // ---------- Ship debris ----------
 const DEBRIS_MIN = 4;                // chunks per explosion
 const DEBRIS_MAX = 8;
-const DEBRIS_SPEED = 8.0;            // px/s outward push on top of the ship's own velocity
-const DEBRIS_SPEED_SPREAD = 0.6;     // random +/- share of that speed
+const DEBRIS_SPEED = 2.0;            // px/s outward push on top of the ship's own velocity
+const DEBRIS_SPEED_SPREAD = 0.4;     // random +/- share of that speed
 const DEBRIS_LIFE = 2.0;             // seconds until the chunks have faded out
 const DEBRIS_CELL = 1;               // world px per chunk cell
 const DEBRIS_MAX_CELLS = 7;          // biggest chunk (inside a 3x3 grid, never all 9)
 const DEBRIS_SHAPE_POOL = 24;        // random shapes made once at startup
 const DEBRIS_GLINT_RATE_MIN = 10;    // flicker speed range
 const DEBRIS_GLINT_RATE_MAX = 14;
-const DEBRIS_GLINT_LEVEL = 0.99;     // higher = rarer glints (0.85 is roughly one moment in six)
+const DEBRIS_GLINT_LEVEL = 0.85;     // higher = rarer glints (0.85 is roughly one moment in six)
 const DEBRIS_GLINT_COLOR = '#FFFFFF';
 
 // Random jagged chunk shapes, made once. Each is a list of [x, y] cell offsets around the chunk center.
