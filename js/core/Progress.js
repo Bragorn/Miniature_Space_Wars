@@ -31,7 +31,8 @@ const Progress = {
         { id: 'full_power', name: 'FULL POWER',  desc: 'Upgrade a planet to level 3' },
         { id: 'breaker',    name: 'SHIPBREAKER', desc: 'Destroy 500 enemy ships in one match' },
         { id: 'flawless',   name: 'FLAWLESS',    desc: 'Win without losing a planet' },
-        { id: 'comeback',   name: 'COMEBACK',    desc: 'Win after being down to one planet' }
+        { id: 'comeback',   name: 'COMEBACK',    desc: 'Win after being down to one planet' },
+        { id: 'no_upgrades', name: 'NO FRILLS',  desc: 'Win without upgrading any planet' }
     ],
 
     STAT_KEYS: ['kills', 'lost', 'captures', 'upgrades', 'wins', 'matches', 'secs', 'streak', 'bestStreak', 'xp'],
@@ -434,7 +435,7 @@ const Progress = {
     },
 
     // ---------- recording a finished match against the CPU ----------
-    // opts: { flawless, comeback } (only count when you won)
+    // opts: { flawless, comeback, noUpgrades } (only count when you won)
     // Returns what is new: { badges: [badge...], rankUp: 'NAME' | null, newStar: true | false }
     record(mine, enemy, mapId, won, secs, opts = {}) {
         const none = { badges: [], rankUp: null, newStar: false, xpLines: [], xpGain: 0, rank: this.rank() };
@@ -458,6 +459,7 @@ const Progress = {
             if (typeof secs === 'number' && (d.fastest === null || secs < d.fastest)) d.fastest = secs;
             if (opts.flawless) d.extra.flawless = true;
             if (opts.comeback) d.extra.comeback = true;
+            if (opts.noUpgrades) d.extra.no_upgrades = true;
         } else {
             s.streak = 0;
             if (mapOk) d.lm[k] = (d.lm[k] || 0) + 1;

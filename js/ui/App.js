@@ -60,6 +60,7 @@ class App {
         $('btn-setup-back').addEventListener('click', () => this.showTitleScreen());
         $('btn-export-data').addEventListener('click', () => this.logger.exportCsv());
         $('btn-setup-launch').addEventListener('click', () => this.launchSelectedMap());
+        $('btn-quick-match').addEventListener('click', () => this.quickMatch());
         $('btn-new-match').addEventListener('click', () => this.showMatchSetup());
         $('btn-results-menu').addEventListener('click', () => this.showTitleScreen());
         $('btn-results-rematch').addEventListener('click', () => this.launchSelectedMap());
@@ -297,7 +298,7 @@ class App {
 
     // The RECORD button on the setup screen says NEW while there are achievements nobody has looked at yet
     updateRecordButton() {
-        document.getElementById('btn-setup-record').textContent = Progress.unseenCount() > 0 ? 'RECORD (NEW)' : 'RECORD';
+        document.getElementById('btn-setup-record').textContent = Progress.unseenCount() > 0 ? 'CAREER (NEW)' : 'CAREER';
     }
 
     renderRecord() {
@@ -449,6 +450,8 @@ class App {
     }
 
     openSettings() {
+        // Reset Progress is only offered outside a match
+        document.querySelector('.setting-reset').classList.toggle('hidden', this.state === 'GAME');
         for (const input of document.querySelectorAll('#settings-modal [data-setting]')) {
             input.value = Math.round(Settings.values[input.dataset.setting] * 100);
             this.showSettingValue(input);
@@ -488,6 +491,8 @@ class App {
 
         document.getElementById('p1-faction-display').textContent = f1.name.toUpperCase();
         document.getElementById('p2-faction-display').textContent = f2.name.toUpperCase();
+        document.getElementById('p1-faction-display').style.color = f1.color;
+        document.getElementById('p2-faction-display').style.color = f2.color;
         this.renderFactionInfo('p1-faction-info', f1);
         this.renderFactionInfo('p2-faction-info', f2);
     }
@@ -623,7 +628,8 @@ class App {
         if (!spectator) {
             const res = Progress.record(gm.factionMap[1], gm.factionMap[2], gm.mapId, won, gm.simTime, {
                 flawless: won && !this.matchFlags.lostPlanet,
-                comeback: won && this.matchFlags.comeback
+                comeback: won && this.matchFlags.comeback,
+                noUpgrades: won && t1.upgrades === 0
             });
             this.matchBadges.push(...res.badges);
             const seen = new Set();
@@ -650,7 +656,7 @@ class App {
         if (earned.length > MAX_SHOWN) {
             const more = document.createElement('div');
             more.className = 'results-ach-more';
-            more.textContent = `+${earned.length - MAX_SHOWN} MORE (SEE RECORD)`;
+            more.textContent = `+${earned.length - MAX_SHOWN} MORE (SEE CAREER)`;
             list.appendChild(more);
         }
         $('results-ach').classList.toggle('hidden', earned.length === 0);
@@ -858,6 +864,21 @@ class App {
                 }
             }
         }
+    }
+
+    // Random factions and map, always player vs CPU, starts right away
+    quickMatch() {
+        if (this.gameMode !== 'PLAYER_VS_CPU') document.getElementById('btn-toggle-gamemode').click();
+        const n = this.factionsList.length;
+        this.p1FactionIndex = Math.floor(Math.random() * n);
+        this.p2FactionIndex = (this.p1FactionIndex + 1 + Math.floor(Math.random() * (n - 1))) % n;
+        this.selectedSlotNum = 1 + Math.floor(Math.random() * this.registry.getAllMaps().length);
+        this.updateArcadeFactionDisplays();
+        this.updateMenuFactionTheme();
+        this.renderMapSlots();
+        this.launchSelectedMap();
+        const name = (i) => FACTION_DATA[this.factionsList[i]].name;
+        this.showToast('QUICK MATCH', `YOU: ${name(this.p1FactionIndex)}  VS  ${name(this.p2FactionIndex)}`);
     }
 
     launchSelectedMap() {

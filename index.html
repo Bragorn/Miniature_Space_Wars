@@ -71,8 +71,8 @@
                 <polygon points="198,22 212,28 198,34" fill="#FFFFFF"/>
             </svg>
             <p class="howto-goal">Capture all enemy planets and destroy their ships to win.</p>
-            <p class="howto-line"><span class="howto-key">DRAG</span> from your planet to another to send ships.<br>Hold <span class="howto-key">Z</span> to send half.</p>
-            <p class="howto-line">Hold <span class="howto-key">SHIFT</span> while dragging to make a supply line: That planet will continue sending all its ships to the target.<br><span class="howto-key">CLICK</span> a line to remove it.</p>
+            <p class="howto-line"><span class="howto-key">DRAG</span> from your planet to another to send ships.<br>Hold <span class="howto-key">Q</span> to send half.</p>
+            <p class="howto-line">Hold <span class="howto-key">W</span> while dragging to make a supply line: That planet will continue sending all its ships to the target.<br><span class="howto-key">CLICK</span> a line to remove it.</p>
             <p class="howto-line"><span class="howto-key">DOUBLE-CLICK</span> your planet to upgrade it.</p>
             <div class="howto-hud">
                 <div class="howto-hud-item"><span class="howto-btn">Pause</span><span class="howto-key">SPACE</span></div>
@@ -89,7 +89,7 @@
     <!-- Record: wins against each faction, rank and achievements -->
     <div id="record-modal" class="hidden">
         <div class="howto-card record-card">
-            <h2 class="modal-title">RECORD</h2>
+            <h2 class="modal-title">CAREER</h2>
             <p id="record-rank" class="record-rank"></p>
             <p id="record-next" class="record-note"></p>
             <table id="record-grid" class="record-grid"></table>
@@ -184,7 +184,7 @@
                         <button id="btn-toggle-gamemode" class="arcade-toggle-btn">PLAYER VS CPU</button>
                     </div>
                     <div class="setup-tools">
-                        <button id="btn-setup-record" class="arcade-toggle-btn">RECORD</button>
+                        <button id="btn-setup-record" class="arcade-toggle-btn">CAREER</button>
                         <button id="btn-setup-howto" class="arcade-toggle-btn">HOW TO PLAY</button>
                         <button id="btn-setup-settings" class="arcade-toggle-btn">SETTINGS</button>
                     </div>
@@ -232,6 +232,7 @@
             <div class="menu-actions">
                 <button id="btn-setup-back" class="menu-btn">BACK</button>
                 <button id="btn-export-data" class="menu-btn">DATA (0)</button>
+                <button id="btn-quick-match" class="menu-btn">QUICK MATCH</button>
                 <button id="btn-setup-launch" class="menu-btn btn-primary">LAUNCH MATCH</button>
             </div>
         </div>

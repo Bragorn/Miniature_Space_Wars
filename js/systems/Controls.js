@@ -4,8 +4,8 @@ class Controls {
         this.gameManager = gameManager;
         this.playerOwner = playerOwner;
         this.enabled = true; // false in spectator mode
-        this.halfSend = false;     // Z held
-        this.supplyMode = false;   // Shift held
+        this.halfSend = false;     // Q held
+        this.supplyMode = false;   // W held
         this.hoverLine = null;
 
         this.dragStartPlanet = null;
@@ -78,7 +78,6 @@ class Controls {
 
         this.canvas.addEventListener('mousemove', (e) => {
             this.currentMousePos = this.getCanvasPos(e);
-            this.supplyMode = e.shiftKey;
             if (this.enabled && !this.isDragging) {
                 this.hoverLine = this.getPlanetAtPos(this.currentMousePos) ? null : this.getSupplyLineAt(this.currentMousePos);
                 this.canvas.style.cursor = this.hoverLine ? 'pointer' : '';
@@ -94,16 +93,16 @@ class Controls {
         });
 
         // Releasing the drag on another planet:
-        //   Shift held = supply line, Z held = half send, otherwise send everything once
+        //   W held = supply line, Q held = half send, otherwise send everything once
         window.addEventListener('mouseup', (e) => {
             if (this.enabled && this.isDragging && this.dragStartPlanet) {
                 const targetPlanet = this.getPlanetAtPos(this.currentMousePos);
                 if (targetPlanet && targetPlanet !== this.dragStartPlanet) {
-                    if (e.shiftKey) {
+                    if (this.supplyMode) {
                         this.gameManager.setSupplyLine(this.dragStartPlanet, targetPlanet);
                     } else {
                         const cfg = window.GAME_CONFIG;
-                        const ratio = this.halfSend ? cfg.SEND_RATIO_SHIFT : cfg.SEND_RATIO;   // SEND_RATIO_SHIFT is now the Z half send
+                        const ratio = this.halfSend ? cfg.SEND_RATIO_SHIFT : cfg.SEND_RATIO;   // SEND_RATIO_SHIFT is the Q half send
                         this.gameManager.dispatchFleet(this.dragStartPlanet, targetPlanet, ratio);
                     }
                 }
@@ -113,12 +112,12 @@ class Controls {
 
         // Keys can be pressed or released mid-drag, so the line look follows them too
         window.addEventListener('keydown', (e) => {
-            if (e.key === 'Shift') this.supplyMode = true;
-            else if (e.key === 'z' || e.key === 'Z') this.halfSend = true;
+            if (e.code === 'KeyW') this.supplyMode = true;
+            else if (e.code === 'KeyQ') this.halfSend = true;
         });
         window.addEventListener('keyup', (e) => {
-            if (e.key === 'Shift') this.supplyMode = false;
-            else if (e.key === 'z' || e.key === 'Z') this.halfSend = false;
+            if (e.code === 'KeyW') this.supplyMode = false;
+            else if (e.code === 'KeyQ') this.halfSend = false;
         });
         window.addEventListener('blur', () => { this.supplyMode = false; this.halfSend = false; });   // no stuck keys
 

@@ -180,10 +180,6 @@ html, body {
     line-height: 1.5;
 }
 
-#pause-confirm {
-    border: 1px solid var(--c-danger);
-    padding: var(--s3);
-}
 
 
 .pause-actions {
@@ -949,4 +945,12 @@ input[type=range]::-moz-range-thumb {
     justify-content: space-between;
     margin-bottom: var(--s1);
     color: var(--c-text);
+}
+
+/* Stacked popups: only the bottom one dims the game (the others still block clicks) */
+body:has(#pause-modal:not(.hidden)) #settings-modal::before,
+body:has(#pause-modal:not(.hidden)) #confirm-modal::before,
+body:has(#settings-modal:not(.hidden)) #confirm-modal::before,
+body:has(#pause-modal:not(.hidden)) #howto-modal {
+    background: transparent;
 }
