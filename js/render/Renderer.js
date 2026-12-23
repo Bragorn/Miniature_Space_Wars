@@ -18,6 +18,7 @@ class Renderer {
         this.drawPlanets(gameManager);
         this.drawShips(gameManager.ships, gameManager);
         this.drawExplosions(gameManager);
+        controls.drawFeedback(this.ctx);
         this.drawAllPlanetInfo(gameManager);
         this.ctx.setTransform(1, 0, 0, 1, 0, 0);
     }
@@ -379,52 +380,86 @@ class Renderer {
             ctx.fill();
         }
 
-        // Plume: runs from the first frame, grows fast then eases out, fades as it goes
+        // Blast: mist, then fire from the center, flash, orange to deep red, thin smoke
         for (const e of list) {
-            const t = Math.min(1, e.age / dur);
-            const grow = Math.sqrt(t);
-            const r = FIREBALL_START_RADIUS + (FIREBALL_END_RADIUS - FIREBALL_START_RADIUS) * grow;
-            
-            // yellow -> orange -> brown -> smoke
-            let from, to, k;
-            if (t < FIREBALL_COOL_AT) {
-                from = FIREBALL_HOT_RGB; to = FIREBALL_COOL_RGB; k = t / FIREBALL_COOL_AT;
-            } else if (t < FIREBALL_BROWN_AT) {
-                from = FIREBALL_COOL_RGB; to = FIREBALL_BROWN_RGB; k = (t - FIREBALL_COOL_AT) / (FIREBALL_BROWN_AT - FIREBALL_COOL_AT);
-            } else {
-                from = FIREBALL_BROWN_RGB; to = FIREBALL_SMOKE_RGB; k = (t - FIREBALL_BROWN_AT) / (1 - FIREBALL_BROWN_AT);
+            const t = e.age;
+            if (t >= dur) continue;
+
+            if (t < MIST_END) {
+                const u = t / MIST_END;
+                this.drawPuff(e, MIST_RGB, 2 + 6 * Math.sqrt(u), 0.6 * (1 - u));
             }
-            const c = (i) => Math.round(from[i] + (to[i] - from[i]) * k);
+            if (t < IGNITE_AT) continue;
 
-            const rgb = `${c(0)},${c(1)},${c(2)}`;
+            if (t < FIRE_END) {
+                const u = (t - IGNITE_AT) / (FIRE_END - IGNITE_AT);
+                const grow = 1 - Math.pow(1 - u, 3);                       // fast, then slowing
+                const i = u < 0.4 ? 0 : 1;
+                const k = i === 0 ? u / 0.4 : (u - 0.4) / 0.6;
+                const rgb = FIRE_STOPS[i].map((v, n) => Math.round(v + (FIRE_STOPS[i + 1][n] - v) * k));
+                this.drawPuff(e, rgb, 1.5 + (FIRE_RADIUS - 1.5) * grow, 1);
+            } else {
+                const u = (t - FIRE_END) / (dur - FIRE_END);
+                const k = Math.min(1, u * 3);                              // red cools into smoke
+                const rgb = FIRE_STOPS[2].map((v, n) => Math.round(v + (SMOKE_RGB[n] - v) * k));
+                this.drawPuff(e, rgb, FIRE_RADIUS + SMOKE_GROWTH * u, (1 - u) * (1 - (1 - SMOKE_ALPHA) * k));
+            }
+        }
+
+        // Flash: swells to a peak just after ignition, then drops away
+        for (const e of list) {
+            if (e.age < IGNITE_AT || e.age >= FLASH_END) continue;
+            const f = e.age < FLASH_PEAK
+                ? (e.age - IGNITE_AT) / (FLASH_PEAK - IGNITE_AT)
+                : 1 - (e.age - FLASH_PEAK) / (FLASH_END - FLASH_PEAK);
+            const r = FLASH_RADIUS * (0.4 + 0.6 * f);
             const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, r);
-            g.addColorStop(0, `rgba(${rgb},1)`);
-            g.addColorStop(FIREBALL_SOFT_CORE, `rgba(${rgb},0.75)`);
-            g.addColorStop(1, `rgba(${rgb},0)`);
-
-            ctx.globalAlpha = FIREBALL_ALPHA * (1 - t * t);
+            g.addColorStop(0, 'rgba(255,255,255,1)');
+            g.addColorStop(0.35, 'rgba(255,250,215,0.85)');
+            g.addColorStop(1, 'rgba(255,230,150,0)');
+            ctx.globalAlpha = f;
             ctx.fillStyle = g;
             ctx.beginPath();
             ctx.arc(e.x, e.y, r, 0, Math.PI * 2);
             ctx.fill();
         }
 
-        // Flash: drawn on top, fixed size, only fades (fast), so the fire shows through as it goes
-        ctx.fillStyle = '#FFFFFF';
+        // Sparks: tiny streaks that shoot past the fire
+        ctx.lineWidth = 0.7;
+        ctx.strokeStyle = '#FFE9A8';
         for (const e of list) {
-            if (e.age >= FLASH_SECONDS) continue;
-            const f = 1 - e.age / FLASH_SECONDS;
-            const g = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, FLASH_RADIUS);
-            g.addColorStop(0, 'rgba(255,255,255,1)');
-            g.addColorStop(0.3, 'rgba(255,255,255,0.8)');
-            g.addColorStop(1, 'rgba(255,255,255,0)');
-            ctx.globalAlpha = f * f;
-            ctx.fillStyle = g;
+            if (e.age < IGNITE_AT || e.age >= IGNITE_AT + SPARK_SECONDS) continue;
+            const u = (e.age - IGNITE_AT) / SPARK_SECONDS;
+            const head = 1 - (1 - u) * (1 - u);
+            const tail = Math.max(0, head - 0.25);
+            ctx.globalAlpha = 1 - u;
             ctx.beginPath();
-            ctx.arc(e.x, e.y, FLASH_RADIUS, 0, Math.PI * 2);
-            ctx.fill();
+            for (const s of e.sparks) {
+                const c = Math.cos(s.a), n = Math.sin(s.a);
+                ctx.moveTo(e.x + c * s.reach * tail, e.y + n * s.reach * tail);
+                ctx.lineTo(e.x + c * s.reach * head, e.y + n * s.reach * head);
+            }
+            ctx.stroke();
         }
         ctx.globalAlpha = 1;
+    }
+
+    // One soft cloud made of the explosion's off-center puffs
+    drawPuff(e, rgb, radius, alpha) {
+        const ctx = this.ctx;
+        const spread = Math.min(1, radius / FIRE_RADIUS);
+        ctx.globalAlpha = alpha;
+        for (const l of e.lobes) {
+            const x = e.x + l.x * spread, y = e.y + l.y * spread, r = radius * l.size;
+            const g = ctx.createRadialGradient(x, y, 0, x, y, r);
+            g.addColorStop(0, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},1)`);
+            g.addColorStop(FIREBALL_SOFT_CORE, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0.75)`);
+            g.addColorStop(1, `rgba(${rgb[0]},${rgb[1]},${rgb[2]},0)`);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.arc(x, y, r, 0, Math.PI * 2);
+            ctx.fill();
+        }
     }
 
     // Builds the star image once per map and window size

@@ -13,7 +13,7 @@ const THRUSTER_OFFSET = 3.0;       // px behind the ship center
 const THRUSTER_MIN_RADIUS = 0.8;
 const THRUSTER_RADIUS_GAIN = 1.0;  // added at full thrust
 const THRUSTER_MIN_THRUST = 0.05;  // below this, no flame is drawn
-const THRUSTER_COLOR = '#FF8C1A';  // orange for now
+const THRUSTER_COLOR = '#BFE0FF';  // blue-white test (old orange: '#FF8C1A')
 
 // ---------- Atmosphere ----------
 const ATMOSPHERE_HEIGHT = 12;       // px above the surface. Keep under 14 (lowest orbit) so orbiting ships stay outside it
@@ -21,23 +21,27 @@ const ATMOSPHERE_HAZE_ALPHA = 0.25; // haze brightness at the surface, fading to
 
 const EXPLOSION_ATMO_DRAG = 16.0;  // higher = clouds stop sooner inside that band
 
-// ---------- Explosion Flash ----------
-const FLASH_SECONDS = 0.2;        // how fast the white flash dies out
-const FLASH_RADIUS = 12.0;         // never shrinks, only fades
-
-// ---------- Fireball & Fade ----------
-const FIREBALL_START_RADIUS = 2.0; // size at the moment of the blast
-const FIREBALL_END_RADIUS = 12.0;
-const FIREBALL_SOFT_CORE = 0.6;    // how far out the solid center reaches (0 = all soft, 1 = hard edge)
-const FIREBALL_ALPHA = 1.0;
-const FIREBALL_HOT_RGB = [255, 210, 70];   // yellow at first
-const FIREBALL_COOL_RGB = [255, 140, 26];  // settles to thruster orange
-const FIREBALL_BROWN_RGB = [100, 45, 15];  // burnt-out fire
-const FIREBALL_SMOKE_RGB = [30, 20, 15];   // near-black smoke at the end
-const FIREBALL_COOL_AT = 0.15;             // fraction of the life when yellow has settled to orange
-const FIREBALL_BROWN_AT = 0.6;             // fraction of the life when it has turned brown
+// ---------- Explosion timeline (seconds). Total length is EXPLOSION_SECONDS in config.js ----------
+const MIST_END = 0.12;             // pale mist is gone by now
+const IGNITE_AT = 0.05;            // fire starts in the center
+const FLASH_PEAK = 0.11;           // white-yellow flash is brightest
+const FLASH_END = 0.24;
+const FIRE_END = 0.5;              // after this it is smoke
+const FLASH_RADIUS = 11.0;
+const FIRE_RADIUS = 11.0;
+const SMOKE_GROWTH = 3.0;          // extra px the smoke spreads
+const FIREBALL_SOFT_CORE = 0.6;    // 0 = all soft, 1 = hard edge
+const MIST_RGB = [190, 205, 225];
+const FIRE_STOPS = [[255, 244, 190], [255, 140, 26], [150, 35, 10]];   // white-yellow, orange, deep red
+const SMOKE_RGB = [62, 52, 50];
+const SMOKE_ALPHA = 0.55;
+const SPARK_COUNT = 3;
+const SPARK_SECONDS = 0.3;
+const SPARK_REACH = 18.0;          // px
 
 // ---------- Ship debris ----------
+const DEBRIS_KICK = 90.0;            // px/s burst with the blast, dies off fast (does not change the orbit)
+const DEBRIS_KICK_DECAY = 10.0;      // higher = burst ends sooner (distance is about KICK / DECAY)
 const DEBRIS_MIN = 4;                // chunks per explosion
 const DEBRIS_MAX = 8;
 const DEBRIS_SPEED = 2.0;            // px/s outward push on top of the ship's own velocity

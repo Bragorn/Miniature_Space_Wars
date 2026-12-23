@@ -74,7 +74,7 @@ class Planet {
         const upgCost = this.getUpgradeCost();
         const canUpgrade = this.level < this.maxTier && upgCost > 0;
         const canRepair = this.hp < this.maxHp;
-        if (!canUpgrade && !canRepair) return;
+        if (!canUpgrade && !canRepair) return 0;
 
         const mine = ships.filter(s => !s.dead && s.owner === this.owner && s.targetPlanet === this);
         const landingCount = mine.filter(s => s.state === 'landing' && s.upgrading).length;
@@ -84,10 +84,10 @@ class Planet {
             ? upgCost - (Math.floor(this.upgradeProgress) + landingCount)
             : Math.ceil(this.maxHp - this.hp) - landingCount;
         const needed = Math.min(maxCount, wanted);
-        if (needed <= 0) return;
+        if (needed <= 0) return 0;
 
         const eligible = mine.filter(s => s.state === 'orbit');
-        if (eligible.length === 0) return;
+        if (eligible.length === 0) return 0;
 
         for (let i = eligible.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
@@ -100,6 +100,7 @@ class Planet {
             ship.landingProgress = 0;
             ship.upgrading = true;
         }
+        return Math.min(needed, eligible.length);
     }
 
     onShipTouchdown(ship, gameManager) {

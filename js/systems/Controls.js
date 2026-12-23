@@ -7,6 +7,8 @@ class Controls {
         this.halfSend = false;     // Q held
         this.supplyMode = false;   // W held
         this.hoverLine = null;
+        this.hoverPlanet = null;
+        this.confirm = null;       // { planet, at } after a double-click that sent ships
 
         this.dragStartPlanet = null;
         this.isDragging = false;
@@ -16,6 +18,8 @@ class Controls {
     }
 
     reset() {
+        this.hoverPlanet = null;
+        this.confirm = null;
         this.dragStartPlanet = null;
         this.isDragging = false;
         this.hoverLine = null;
@@ -78,11 +82,15 @@ class Controls {
 
         this.canvas.addEventListener('mousemove', (e) => {
             this.currentMousePos = this.getCanvasPos(e);
+            const over = this.getPlanetAtPos(this.currentMousePos);
+            this.hoverPlanet = (over && over.owner === this.playerOwner) ? over : null;
             if (this.enabled && !this.isDragging) {
                 this.hoverLine = this.getPlanetAtPos(this.currentMousePos) ? null : this.getSupplyLineAt(this.currentMousePos);
                 this.canvas.style.cursor = this.hoverLine ? 'pointer' : '';
             }
         });
+
+        this.canvas.addEventListener('mouseleave', () => { this.hoverPlanet = null; });
 
         // Right-click a planet to clear its supply line
         this.canvas.addEventListener('contextmenu', (e) => {
@@ -126,9 +134,75 @@ class Controls {
             const pos = this.getCanvasPos(e);
             const planet = this.getPlanetAtPos(pos);
             if (planet && planet.owner === this.playerOwner) {
-                planet.startUpgrade(this.gameManager.ships);
+                if (planet.startUpgrade(this.gameManager.ships) > 0) this.confirm = { planet, at: performance.now() };
             }
         });
+    }
+
+    // Enough ships in orbit to finish the next level right now
+    isUpgradeReady(planet) {
+        const cost = planet.getUpgradeCost();
+        if (planet.level >= planet.getMaxTier() || cost <= 0 || planet.hp < planet.maxHp) return false;
+        let orbit = 0, landing = 0;
+        for (const s of this.gameManager.ships) {
+            if (s.dead || s.owner !== this.playerOwner || s.targetPlanet !== planet) continue;
+            if (s.state === 'orbit') orbit++;
+            else if (s.state === 'landing' && s.upgrading) landing++;
+        }
+        const need = cost - Math.floor(planet.upgradeProgress) - landing;
+        return need > 0 && orbit >= need;
+    }
+
+    // Upgrade ready blink, hover brackets, double-click confirmation. Uses real time so it works while paused.
+    drawFeedback(ctx) {
+        if (!this.enabled) return;
+        const now = performance.now();
+        ctx.save();
+        ctx.strokeStyle = '#FFFFFF';
+
+        // Ready: a thin ring blinks twice, then rests
+        const t = now % 3000;
+        if (t < 180 || (t >= 320 && t < 500)) {
+            ctx.lineWidth = 1.2;
+            for (const p of this.gameManager.planets) {
+                if (p.owner !== this.playerOwner || !this.isUpgradeReady(p)) continue;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius + 4, 0, Math.PI * 2);
+                ctx.stroke();
+            }
+        }
+
+        // Hover: four corner brackets
+        const h = this.hoverPlanet;
+        if (h && h.owner === this.playerOwner && !this.isDragging) {
+            const d = h.radius + 7, len = 8;
+            ctx.lineWidth = 1.5;
+            ctx.beginPath();
+            for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
+                const x = h.x + sx * d, y = h.y + sy * d;
+                ctx.moveTo(x - sx * len, y);
+                ctx.lineTo(x, y);
+                ctx.lineTo(x, y - sy * len);
+            }
+            ctx.stroke();
+        }
+
+        // Confirmed: a ring snaps inward, then the planet edge flashes
+        if (this.confirm) {
+            const age = (now - this.confirm.at) / 1000;
+            const p = this.confirm.planet;
+            if (age < 0.45) {
+                const u = Math.min(1, age / 0.25);
+                ctx.lineWidth = u < 1 ? 2 : 4;
+                ctx.globalAlpha = u < 1 ? 1 : 1 - (age - 0.25) / 0.2;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.radius + 26 * (1 - u * u), 0, Math.PI * 2);
+                ctx.stroke();
+            } else {
+                this.confirm = null;
+            }
+        }
+        ctx.restore();
     }
 
     draw(ctx) {

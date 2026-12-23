@@ -145,12 +145,24 @@ class GameManager {
                 y: ship.y + Math.sin(ang) * off,
                 vx: ship.vx + Math.cos(ang) * push,
                 vy: ship.vy + Math.sin(ang) * push,
+                kx: Math.cos(ang) * DEBRIS_KICK * (0.5 + Math.random()),
+                ky: Math.sin(ang) * DEBRIS_KICK * (0.5 + Math.random()),
                 shape: DEBRIS_SHAPES[Math.floor(Math.random() * DEBRIS_SHAPES.length)],
                 glintPhase: Math.random() * Math.PI * 2,
                 glintRate: DEBRIS_GLINT_RATE_MIN + Math.random() * (DEBRIS_GLINT_RATE_MAX - DEBRIS_GLINT_RATE_MIN)
             });
         }
-        this.explosions.push({ x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy, age: 0, color: ship.color, debris });
+        // two smaller off-center puffs and a few sparks, so no two blasts look the same
+        const lobes = [{ x: 0, y: 0, size: 1 }];
+        for (let i = 0; i < 2; i++) {
+            const a = Math.random() * Math.PI * 2;
+            lobes.push({ x: Math.cos(a) * 4, y: Math.sin(a) * 4, size: 0.45 + Math.random() * 0.25 });
+        }
+        const sparks = [];
+        for (let i = 0; i < SPARK_COUNT; i++) {
+            sparks.push({ a: Math.random() * Math.PI * 2, reach: SPARK_REACH * (0.6 + Math.random() * 0.4) });
+        }
+        this.explosions.push({ lobes, sparks, x: ship.x, y: ship.y, vx: ship.vx, vy: ship.vy, age: 0, color: ship.color, debris });
     }
 
     // Moves any loose object (cloud, shard): planet gravity inside SOIs, drag in the thin
@@ -311,7 +323,15 @@ class GameManager {
             e.age += dt;
             this.driftInSpace(e, dt);
             if (e.age < DEBRIS_LIFE) {
-                for (const d of e.debris) this.driftInSpace(d, dt);
+                for (const d of e.debris) {
+                    this.driftInSpace(d, dt);
+                    if (d.vx === 0 && d.vy === 0) continue;   // resting on a planet
+                    d.x += d.kx * dt;
+                    d.y += d.ky * dt;
+                    const keep = Math.exp(-DEBRIS_KICK_DECAY * dt);
+                    d.kx *= keep;
+                    d.ky *= keep;
+                }
             }
         }
         this.explosions = this.explosions.filter(e =>
