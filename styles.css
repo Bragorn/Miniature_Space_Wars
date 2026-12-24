@@ -486,52 +486,26 @@ input[type=range]::-moz-range-thumb {
     margin-bottom: var(--s2);
 }
 
-/* Map thumbnails: 5 across, a picture of the layout with the name underneath */
-.map-grid {
-    display: grid;
-    grid-template-columns: repeat(5, 1fr);
-    gap: var(--s2);
-}
-
-.map-thumb {
+/* One map preview with arrows */
+.map-row {
     display: flex;
-    flex-direction: column;
-    min-width: 0;
-    background: var(--c-bg);
-    color: var(--c-text);
-    border: 1px solid var(--c-line);
-    cursor: pointer;
+    justify-content: center;
+    align-items: center;
+    gap: var(--s3);
 }
-
-.map-thumb canvas {
-    display: block;
-    width: 100%;
+#map-preview {
+    width: 440px;
+    max-width: 80%;
     height: auto;
+    border: 1px solid var(--c-line);
 }
-
-.map-thumb-name {
-    padding: var(--s1) var(--s2);
-    text-align: left;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    border-top: 1px solid var(--c-line);
+#map-name {
+    margin-top: var(--s2);
+    color: var(--c-text);
+    letter-spacing: 1px;
 }
-
-.map-thumb:hover .map-thumb-name,
-.map-thumb.selected .map-thumb-name {
-    background: var(--c-text);
-    color: var(--c-bg);
-}
-
-.map-thumb.selected {
-    outline: 1px solid var(--c-text);
-    outline-offset: 1px;
-}
-
 .map-description {
-    min-height: 2.8em;
-    margin-top: var(--s3);
+    margin-top: var(--s2);
     color: var(--c-text);
     line-height: 1.4;
 }
@@ -954,3 +928,113 @@ body:has(#settings-modal:not(.hidden)) #confirm-modal::before,
 body:has(#pause-modal:not(.hidden)) #howto-modal {
     background: transparent;
 }
+
+/* ================= MATCH SETUP: comparison, control tags, profile card ================= */
+.matchup-container .team-panel { flex: 1; justify-content: center; }
+.control-tag { min-width: 60px; }
+.control-tag.you { background: var(--c-text); color: var(--c-bg); }
+
+.compare-list {
+    display: grid;
+    grid-template-columns: 30px auto 30px;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    color: var(--c-text);
+    text-align: center;
+}
+.compare-val { padding: var(--s1) 0; }
+
+.profile-card {
+    position: fixed;
+    top: var(--s3);
+    left: var(--s3);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    min-width: 150px;
+    padding: var(--s3);
+    text-align: left;
+    color: var(--c-text);
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+    cursor: pointer;
+}
+.profile-card:hover { background: var(--c-text); color: var(--c-bg); }
+.profile-card:hover span { color: inherit; }
+
+@media (max-width: 1140px) {
+    .profile-card { position: static; align-self: flex-start; }
+}
+
+/* ================= LOGBOOK (full page) ================= */
+#record-modal { background: #060912; }
+.logbook {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    width: min(1100px, 96vw);
+    height: 92vh;
+}
+.logbook-summary {
+    display: grid;
+    grid-template-columns: auto 180px auto 1fr;
+    align-items: center;
+    gap: var(--s4);
+    color: var(--c-text);
+}
+#record-totals { text-align: right; }
+.logbook-cols {
+    flex: 1;
+    min-height: 0;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s4);
+}
+.logbook-col {
+    overflow-y: auto;
+    padding: 0 var(--s3);
+    text-align: center;
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+}
+.logbook .record-badges { padding: 0 var(--s1); }
+.logbook .ach-grid { grid-template-columns: 1fr; }
+@media (max-width: 800px) {
+    .logbook { overflow-y: auto; }
+    .logbook-summary, .logbook-cols { grid-template-columns: 1fr; }
+    .logbook-cols, .logbook-col { flex: none; overflow: visible; }
+}
+
+/* ---- How to play table ---- */
+.howto-table {
+    width: 100%;
+    margin: var(--s3) 0;
+    border-collapse: collapse;
+    text-align: left;
+    color: var(--c-text);
+}
+.howto-table td { padding: var(--s2); border-bottom: 1px solid #333; }
+
+/* ---- Matchup line on match setup: solid = beaten, outline = not yet, dashed = never played ---- */
+.matchup-line {
+    align-self: center;
+    padding: var(--s2) var(--s4);
+    letter-spacing: 1px;
+    white-space: pre;
+    color: var(--c-text);
+    border: 1px solid var(--c-line);
+}
+.matchup-line.beaten { background: var(--c-text); color: var(--c-bg); }
+.matchup-line.new { border-style: dashed; }
+
+/* ---- Warning word: blinks twice, then stays highlighted ---- */
+.warn-word {
+    padding: 0 2px;
+    background: var(--c-text);
+    color: var(--c-bg);
+    animation: warn-blink 0.45s steps(1) 2;
+}
+@keyframes warn-blink { 50% { background: var(--c-bg); color: var(--c-text); } }
+
+/* Rank pips are hidden until rank emblems exist */
+.hud-pips { display: none !important; }

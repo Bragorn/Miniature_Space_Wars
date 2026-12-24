@@ -1,22 +1,14 @@
 class App {
-    // Faction card stats. All values come from FACTION_DATA and the level 1 planet stats, nothing is changed.
-    // The bar length compares a faction to the other five (longest = the highest value in the game).
+    // Faction comparison rows. low = a smaller number is better.
     static FACTION_STATS = [
-        { label: 'DURABILITY',   get: f => f.hp / f.laserDamage,
-          text: v => { const n = Number(v.toFixed(1)); return n + (n === 1 ? ' HIT' : ' HITS'); } },
-        { label: 'PRODUCTION',   get: f => 60 / (Planet.DEFAULT_TIER_STATS[1].spawnInterval * f.spawnIntervalMult),
-          text: v => Math.round(v) + '/MIN' },
-        { label: 'CAPTURE COST', get: f => f.neutralCaptureCost,
-          text: v => v + ' SHIPS' },
-        { label: 'PLANET HP',    get: f => Math.max(1, Math.round(Planet.DEFAULT_TIER_STATS[1].maxHP * f.planetHpMult)),
-          text: v => v + ' HP' },
-        { label: 'UPGRADE COST', get: f => Math.round(Planet.DEFAULT_TIER_STATS[1].upgradeCost * f.upgradeCostMult),
-          text: v => v + ' SHIPS' }
+        { label: 'HITS TO DESTROY A SHIP',  get: f => Number((f.hp / f.laserDamage).toFixed(1)) },
+        { label: 'NEW SHIPS PER MINUTE',    get: f => Math.round(60 / (Planet.DEFAULT_TIER_STATS[1].spawnInterval * f.spawnIntervalMult)) },
+        { label: 'SHIPS TO CLAIM A PLANET', get: f => f.neutralCaptureCost, low: true },
+        { label: 'SHIPS TO UPGRADE',        get: f => Math.round(Planet.DEFAULT_TIER_STATS[1].upgradeCost * f.upgradeCostMult), low: true },
+        { label: 'PLANET HEALTH',           get: f => Math.max(1, Math.round(Planet.DEFAULT_TIER_STATS[1].maxHP * f.planetHpMult)) }
     ];
 
-    static THUMB_W = 320;              // map thumbnail drawing size (shown smaller; 16:9 like the arena)
-    static THUMB_H = 180;
-    static THUMB_PLANET_SCALE = 1.4;   // planets drawn a bit larger than true size so they read at thumbnail size
+    static MAP_PLANET_SCALE = 1.4;   // planets drawn a bit larger than true size so they read on the preview
 
     constructor() {
         this.canvas = document.getElementById('game');
@@ -27,7 +19,7 @@ class App {
         this.lastTime = performance.now();
         this.speedBeforeExit = 1;
         this.matchFlags = { lostPlanet: false, comeback: false };   // tracked per match for the Flawless / Comeback achievements
-        this.mapProg = new Map();   // map slot -> the progress tag on its picture
+        this.humanSide = 1;   // 1 = left, 2 = right, 0 = both CPU (watch)
         this.matchBadges = [];   // achievements earned during the current match (shown on the results screen)
 
         this.factionsList = [];
@@ -92,20 +84,11 @@ class App {
         $('p2-prev').addEventListener('click', () => this.cycleFaction(2, -1));
         $('p2-next').addEventListener('click', () => this.cycleFaction(2, 1));
 
-        // Arcade Mode Toggle Button
-        $('btn-toggle-gamemode').addEventListener('click', () => {
-            this.gameMode = (this.gameMode === 'PLAYER_VS_CPU') ? 'CPU_VS_CPU' : 'PLAYER_VS_CPU';
-
-            if (this.gameMode === 'CPU_VS_CPU') {
-                $('btn-toggle-gamemode').textContent = 'SPECTATOR (CPU VS CPU)';
-                $('p1-header-label').textContent = 'CPU 1 (TEAM 1)';
-                $('p2-header-label').textContent = 'CPU 2 (TEAM 2)';
-            } else {
-                $('btn-toggle-gamemode').textContent = 'PLAYER VS CPU';
-                $('p1-header-label').textContent = 'PLAYER 1';
-                $('p2-header-label').textContent = 'CPU ENEMY';
-            }
-        });
+        // YOU / CPU tags: your own tag hands the side to the CPU, a CPU tag moves you there
+        $('p1-control').addEventListener('click', () => this.setHumanSide(this.humanSide === 1 ? 0 : 1));
+        $('p2-control').addEventListener('click', () => this.setHumanSide(this.humanSide === 2 ? 0 : 2));
+        $('map-prev').addEventListener('click', () => this.cycleMap(-1));
+        $('map-next').addEventListener('click', () => this.cycleMap(1));
 
         // Pause menu (MENU button / Esc) and settings
         $('btn-esc-menu').addEventListener('click', () => this.openPauseMenu());
@@ -124,9 +107,8 @@ class App {
         $('btn-setup-howto').addEventListener('click', () => this.openHowTo());
         $('btn-howto-close').addEventListener('click', () => this.closeHowTo());
         $('howto-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) this.closeHowTo(); });
-        $('btn-setup-record').addEventListener('click', () => this.openRecord());
+        $('btn-profile').addEventListener('click', () => this.openRecord());
         $('btn-record-close').addEventListener('click', () => this.closeRecord());
-        $('record-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) this.closeRecord(); });
         $('btn-reset-progress').addEventListener('click', () => this.askResetProgress());
         $('btn-confirm-yes').addEventListener('click', () => this.answerConfirm(true));
         $('btn-confirm-no').addEventListener('click', () => this.answerConfirm(false));
@@ -296,17 +278,22 @@ class App {
         this.updateRecordButton();
     }
 
-    // The RECORD button on the setup screen says NEW while there are achievements nobody has looked at yet
+    // Profile card on the setup page: rank and badges (NEW = badges not looked at yet)
     updateRecordButton() {
-        document.getElementById('btn-setup-record').textContent = Progress.unseenCount() > 0 ? 'CAREER (NEW)' : 'CAREER';
+        document.getElementById('profile-rank').textContent = Progress.rank().name;
+        document.getElementById('profile-badges').textContent =
+            `BADGES ${Progress.badgeCount()}/${Progress.badgeTotal()}${Progress.unseenCount() > 0 ? '  NEW' : ''}`;
     }
 
     renderRecord() {
         const rank = Progress.rank();
-        document.getElementById('record-rank').textContent = `RANK: ${rank.name}   XP: ${rank.xp}   MATCHUPS BEATEN: ${rank.stars}/${Progress.TOTAL}`;
+        const s = Progress.data.stats;
+        document.getElementById('record-rank').textContent = `${rank.name}   XP ${rank.xp}`;
+        document.getElementById('record-xp-fill').style.width = Math.round(rank.frac * 100) + '%';
         document.getElementById('record-next').textContent = rank.next
-            ? `Next rank: ${rank.next.name} at ${rank.next.at} XP (${rank.next.at - rank.xp} to go)`
-            : 'Highest rank reached';
+            ? `${rank.next.at - rank.xp} XP TO ${rank.next.name}` : 'TOP RANK';
+        document.getElementById('record-totals').textContent =
+            `WINS ${s.wins}   MATCHES ${s.matches}   MATCHUPS BEATEN ${rank.stars}/${Progress.TOTAL}`;
 
         const table = document.getElementById('record-grid');
         table.innerHTML = '';
@@ -397,7 +384,14 @@ class App {
     // ---------- are-you-sure popup ----------
     askConfirm(text, onYes) {
         this.confirmYes = onYes;
-        document.getElementById('confirm-text').textContent = text;
+        const box = document.getElementById('confirm-text');
+        box.innerHTML = '';
+        text.split('*').forEach((part, i) => {   // words between *stars* get the warning highlight
+            const span = document.createElement('span');
+            if (i % 2) span.className = 'warn-word';
+            span.textContent = part;
+            box.appendChild(span);
+        });
         document.getElementById('confirm-modal').classList.remove('hidden');
         document.getElementById('btn-confirm-no').focus();   // safe default for Enter/Space
     }
@@ -412,11 +406,10 @@ class App {
 
     // Two questions in a row: nothing is erased unless both are answered Yes
     askResetProgress() {
-        this.askConfirm('Reset ALL progress? Your record, achievements and rank will be erased.', () => {
-            this.askConfirm('Are you sure? This cannot be undone.', () => {
+        this.askConfirm('Reset ALL progress? Your logbook, achievements and rank will be *erased*.', () => {
+            this.askConfirm('Are you sure? This *cannot be undone*.', () => {
                 Progress.reset();
                 document.getElementById('reset-msg').textContent = 'Progress reset.';
-                this.updateMapProgress();
                 this.updateRecordButton();
             });
         });
@@ -485,67 +478,61 @@ class App {
         this.updateMenuFactionTheme();
     }
 
+    setHumanSide(side) {
+        this.humanSide = side;
+        this.gameMode = side === 0 ? 'CPU_VS_CPU' : 'PLAYER_VS_CPU';
+        this.updateControlTags();
+    }
+
+    updateControlTags() {
+        this.updateMatchupLine();
+        for (const n of [1, 2]) {
+            const tag = document.getElementById(`p${n}-control`);
+            const you = this.humanSide === n;
+            tag.textContent = you ? 'YOU' : 'CPU';
+            tag.classList.toggle('you', you);
+        }
+        document.getElementById('btn-setup-launch').textContent = this.humanSide === 0 ? 'WATCH MATCH' : 'LAUNCH MATCH';
+    }
+
     updateArcadeFactionDisplays() {
         const f1 = FACTION_DATA[this.factionsList[this.p1FactionIndex]];
         const f2 = FACTION_DATA[this.factionsList[this.p2FactionIndex]];
-
-        document.getElementById('p1-faction-display').textContent = f1.name.toUpperCase();
-        document.getElementById('p2-faction-display').textContent = f2.name.toUpperCase();
-        document.getElementById('p1-faction-display').style.color = f1.color;
-        document.getElementById('p2-faction-display').style.color = f2.color;
-        this.renderFactionInfo('p1-faction-info', f1);
-        this.renderFactionInfo('p2-faction-info', f2);
+        for (const [n, f] of [[1, f1], [2, f2]]) {
+            const name = document.getElementById(`p${n}-faction-display`);
+            name.textContent = f.name.toUpperCase();
+            name.style.color = f.color;
+        }
+        this.renderComparison(f1, f2);
+        this.updateControlTags();
     }
 
-    // Tagline plus five stat bars for one faction card
-    renderFactionInfo(boxId, f) {
-        const box = document.getElementById(boxId);
+    // One list, each stat named once. The better number gets a solid block in its faction color.
+    renderComparison(f1, f2) {
+        const box = document.getElementById('compare-list');
         box.innerHTML = '';
-        box.title = 'Bars compare this faction to the other five';
-
-        const tag = document.createElement('div');
-        tag.className = 'faction-tagline';
-        tag.textContent = f.tagline;
-        box.appendChild(tag);
-
-        const all = Object.values(FACTION_DATA);
         for (const stat of App.FACTION_STATS) {
-            const max = Math.max(...all.map(stat.get));
-            const v = stat.get(f);
-
-            const row = document.createElement('div');
-            row.className = 'stat-row';
+            const v1 = stat.get(f1), v2 = stat.get(f2);
+            const cell = (value, f, other) => {
+                const el = document.createElement('span');
+                el.className = 'compare-val';
+                el.textContent = value;
+                if (value !== other && (value < other) === !!stat.low) {
+                    el.style.background = f.color;
+                    el.style.color = App.inkFor(f.color);
+                }
+                return el;
+            };
             const label = document.createElement('span');
             label.textContent = stat.label;
-            const bar = document.createElement('div');
-            bar.className = 'stat-bar';
-            const fill = document.createElement('div');
-            fill.className = 'stat-fill';
-            fill.style.width = Math.max(6, Math.round(100 * v / max)) + '%';
-            fill.style.background = f.color;
-            bar.appendChild(fill);
-            const val = document.createElement('span');
-            val.className = 'stat-val';
-            val.textContent = stat.text(v);
-            row.append(label, bar, val);
-            box.appendChild(row);
+            box.append(cell(v1, f1, v2), label, cell(v2, f2, v1));
         }
     }
 
     updateMenuFactionTheme() {
-        const f1 = FACTION_DATA[this.factionsList[this.p1FactionIndex]];
-        const f2 = FACTION_DATA[this.factionsList[this.p2FactionIndex]];
-
-        const teamHome = document.querySelector('.team-home');
-        teamHome.style.borderColor = f1.color;
-        teamHome.querySelector('.team-header').style.color = f1.color;
-
-        const teamAway = document.querySelector('.team-away');
-        teamAway.style.borderColor = f2.color;
-        teamAway.querySelector('.team-header').style.color = f2.color;
-
-        this.drawMapThumbs();   // bases on the thumbnails use the team colors
-        this.updateMapProgress();
+        document.querySelector('.team-home').style.borderColor = FACTION_DATA[this.factionsList[this.p1FactionIndex]].color;
+        document.querySelector('.team-away').style.borderColor = FACTION_DATA[this.factionsList[this.p2FactionIndex]].color;
+        this.drawMap();   // bases on the preview use the team colors
     }
 
     // Black or white, whichever reads better on top of a faction color
@@ -656,7 +643,7 @@ class App {
         if (earned.length > MAX_SHOWN) {
             const more = document.createElement('div');
             more.className = 'results-ach-more';
-            more.textContent = `+${earned.length - MAX_SHOWN} MORE (SEE CAREER)`;
+            more.textContent = `+${earned.length - MAX_SHOWN} MORE (SEE LOGBOOK)`;
             list.appendChild(more);
         }
         $('results-ach').classList.toggle('hidden', earned.length === 0);
@@ -744,131 +731,82 @@ class App {
         }
     }
 
-    // Map picker: one thumbnail per map, built once. Later calls only move the highlight.
-    // (Rebuilding them under the mouse made the hover sound fire on every click.)
+    // Your record on the selected map, for the faction you control against the other one
+    updateMatchupLine() {
+        const line = document.getElementById('matchup-line');
+        line.classList.toggle('hidden', this.humanSide === 0);
+        if (this.humanSide === 0) return;
+        const ids = [this.factionsList[this.p1FactionIndex], this.factionsList[this.p2FactionIndex]];
+        if (this.humanSide === 2) ids.reverse();
+        const w = Progress.winsOn(ids[0], ids[1], this.selectedSlotNum);
+        const l = Progress.lossesOn(ids[0], ids[1], this.selectedSlotNum);
+        const state = w > 0 ? 'beaten' : l > 0 ? 'unbeaten' : 'new';
+        line.className = 'matchup-line ' + state;
+        line.textContent = state === 'new' ? 'NOT PLAYED ON THIS MAP'
+            : `${state === 'beaten' ? 'BEATEN' : 'NOT BEATEN'}   WINS ${w}   LOSSES ${l}`;
+    }
+
+    cycleMap(direction) {
+        const n = this.registry.getAllMaps().length;
+        this.selectedSlotNum = (this.selectedSlotNum - 1 + direction + n) % n + 1;
+        this.renderMapSlots();
+    }
+
     renderMapSlots() {
-        const container = document.getElementById('slot-buttons');
-        const maps = this.registry.getAllMaps();
-
-        if (container.children.length === 0) {
-            maps.forEach((map, idx) => {
-                const slotNum = idx + 1;
-                const btn = document.createElement('button');
-                btn.className = 'map-thumb';
-                btn.dataset.slot = slotNum;
-                btn.title = map.name;
-
-                const canvas = document.createElement('canvas');
-                canvas.width = App.THUMB_W;
-                canvas.height = App.THUMB_H;
-
-                const name = document.createElement('span');
-                name.className = 'map-thumb-name';
-                name.textContent = map.name;
-
-                const prog = document.createElement('span');
-                prog.className = 'map-thumb-prog';
-                this.mapProg.set(slotNum, prog);
-
-                btn.append(canvas, name, prog);
-                btn.onclick = () => {
-                    this.selectedSlotNum = slotNum;
-                    this.renderMapSlots();
-                };
-                container.appendChild(btn);
-            });
-        }
-
-        for (const btn of container.children) {
-            btn.classList.toggle('selected', Number(btn.dataset.slot) === this.selectedSlotNum);
-        }
-        document.getElementById('map-description').textContent = maps[this.selectedSlotNum - 1].description;
-        this.drawMapThumbs();
-        this.updateMapProgress();
+        const map = this.registry.getMap(this.selectedSlotNum);
+        document.getElementById('map-name').textContent = map.name.toUpperCase();
+        document.getElementById('map-description').textContent = map.description;
+        this.drawMap();
     }
 
-    // Progress on each map (from the saved results): a tag on every picture, and a line for the selected map
-    updateMapProgress() {
-        if (this.mapProg.size === 0) return;
-        const total = Progress.TOTAL;
-        for (const [slot, tag] of this.mapProg) {
-            const n = Progress.mapCells(slot);
-            const conquered = Progress.mapConquest(slot);
-            tag.textContent = (!conquered && Progress.mapClear(slot) ? 'CLEAR ' : '') + n + '/' + total;
-            tag.classList.toggle('done', conquered);
-        }
-
-        const id = this.selectedSlotNum;
-        const f1 = this.factionsList[this.p1FactionIndex];
-        const f2 = this.factionsList[this.p2FactionIndex];
-        const others = this.factionsList.filter(e => e !== f1);
-        const beaten = others.filter(e => Progress.winsOn(f1, e, id) > 0).length;
-        const w = Progress.winsOn(f1, f2, id), l = Progress.lossesOn(f1, f2, id);
-        const parts = [
-            `${Progress.mapCells(id)}/${total} MATCHUPS WON`,
-            `AS ${Progress.SHORT[f1]}: ${beaten}/${others.length} BEATEN`,
-            w + l === 0 ? 'THIS MATCHUP: NOT PLAYED' : `THIS MATCHUP: ${w}-${l}`
-        ];
-        if (Progress.mapConquest(id)) parts.push('CONQUERED');
-        else if (Progress.mapClear(id)) parts.push('CLEARED');
-        document.getElementById('map-progress').textContent = parts.join('   ');
-    }
-
-    // Draws every map's real layout (same scaling as the match) in the two chosen faction colors
-    drawMapThumbs() {
-        const container = document.getElementById('slot-buttons');
-        if (container.children.length === 0) return;
-
+    // Draws the selected map's real layout (same scaling as the match) in the two chosen faction colors
+    drawMap() {
+        this.updateMatchupLine();
         const cfg = window.GAME_CONFIG;
+        const slot = this.selectedSlotNum;
+        const canvas = document.getElementById('map-preview');
+        const g = canvas.getContext('2d');
+        const w = canvas.width, h = canvas.height;
+        const s = w / cfg.WORLD_WIDTH;
         const colors = {
             0: NEUTRAL_FACTION.color,
             1: FACTION_DATA[this.factionsList[this.p1FactionIndex]].color,
             2: FACTION_DATA[this.factionsList[this.p2FactionIndex]].color
         };
-        const planetR = Planet.DEFAULT_TIER_STATS[1].radius;
 
-        for (const btn of container.children) {
-            const slot = Number(btn.dataset.slot);
-            const canvas = btn.querySelector('canvas');
-            const g = canvas.getContext('2d');
-            const w = canvas.width, h = canvas.height;
-            const s = w / cfg.WORLD_WIDTH;
+        g.fillStyle = '#060912';
+        g.fillRect(0, 0, w, h);
 
-            g.fillStyle = '#060912';
-            g.fillRect(0, 0, w, h);
+        // a few dim stars, the same ones every time for each map
+        let seed = slot * 7919 + 1337;
+        const rand = () => {
+            seed = (seed * 1664525 + 1013904223) >>> 0;
+            return seed / 4294967296;
+        };
+        for (let i = 0; i < 90; i++) {
+            g.fillStyle = `rgba(255,255,255,${0.1 + rand() * 0.25})`;
+            g.fillRect(Math.floor(rand() * w), Math.floor(rand() * h), 2, 2);
+        }
 
-            // a few dim stars, the same ones every time for each map
-            let seed = slot * 7919 + 1337;
-            const rand = () => {
-                seed = (seed * 1664525 + 1013904223) >>> 0;
-                return seed / 4294967296;
-            };
-            for (let i = 0; i < 40; i++) {
-                g.fillStyle = `rgba(255,255,255,${0.1 + rand() * 0.25})`;
-                g.fillRect(Math.floor(rand() * w), Math.floor(rand() * h), 2, 2);
-            }
-
-            const planets = this.registry.getScaledMap(slot, cfg.WORLD_WIDTH, cfg.WORLD_HEIGHT).planets;
-            for (const p of planets) {
-                const x = p.x * s, y = p.y * s, r = planetR * s * App.THUMB_PLANET_SCALE;
-                g.fillStyle = colors[p.owner];
+        const r = Planet.DEFAULT_TIER_STATS[1].radius * s * App.MAP_PLANET_SCALE;
+        for (const p of this.registry.getScaledMap(slot, cfg.WORLD_WIDTH, cfg.WORLD_HEIGHT).planets) {
+            g.fillStyle = colors[p.owner];
+            g.beginPath();
+            g.arc(p.x * s, p.y * s, r, 0, Math.PI * 2);
+            g.fill();
+            if (p.owner !== 0) {   // ring around each starting base
+                g.strokeStyle = colors[p.owner];
+                g.lineWidth = 2;
                 g.beginPath();
-                g.arc(x, y, r, 0, Math.PI * 2);
-                g.fill();
-                if (p.owner !== 0) {   // ring around each starting base
-                    g.strokeStyle = colors[p.owner];
-                    g.lineWidth = 2;
-                    g.beginPath();
-                    g.arc(x, y, r + 4, 0, Math.PI * 2);
-                    g.stroke();
-                }
+                g.arc(p.x * s, p.y * s, r + 6, 0, Math.PI * 2);
+                g.stroke();
             }
         }
     }
 
     // Random factions and map, always player vs CPU, starts right away
     quickMatch() {
-        if (this.gameMode !== 'PLAYER_VS_CPU') document.getElementById('btn-toggle-gamemode').click();
+        if (this.humanSide === 0) this.setHumanSide(1);
         const n = this.factionsList.length;
         this.p1FactionIndex = Math.floor(Math.random() * n);
         this.p2FactionIndex = (this.p1FactionIndex + 1 + Math.floor(Math.random() * (n - 1))) % n;
@@ -878,15 +816,18 @@ class App {
         this.renderMapSlots();
         this.launchSelectedMap();
         const name = (i) => FACTION_DATA[this.factionsList[i]].name;
-        this.showToast('QUICK MATCH', `YOU: ${name(this.p1FactionIndex)}  VS  ${name(this.p2FactionIndex)}`);
+        this.showToast('QUICK MATCH', `YOU: ${name(this.humanSide === 2 ? this.p2FactionIndex : this.p1FactionIndex)}  VS  ${name(this.humanSide === 2 ? this.p1FactionIndex : this.p2FactionIndex)}`);
     }
 
     launchSelectedMap() {
         const cfg = window.GAME_CONFIG;
         const scaledMap = this.registry.getScaledMap(this.selectedSlotNum, cfg.WORLD_WIDTH, cfg.WORLD_HEIGHT);
 
-        const playerFaction = this.factionsList[this.p1FactionIndex];
-        const enemyFaction = this.factionsList[this.p2FactionIndex];
+        // Playing the right side: you are still team 1 inside the game, so the two bases trade owners
+        const right = this.humanSide === 2;
+        if (right) scaledMap.planets = scaledMap.planets.map(p => ({ ...p, owner: p.owner ? 3 - p.owner : 0 }));
+        const playerFaction = this.factionsList[right ? this.p2FactionIndex : this.p1FactionIndex];
+        const enemyFaction = this.factionsList[right ? this.p1FactionIndex : this.p2FactionIndex];
 
         this.state = 'GAME';
         this.clearScreen();

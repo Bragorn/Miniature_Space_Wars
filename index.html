@@ -64,39 +64,46 @@
     <div id="howto-modal" class="hidden">
         <div class="howto-card">
             <h2 class="modal-title">HOW TO PLAY</h2>
-            <svg class="howto-diagram" width="260" height="56" viewBox="0 0 260 56" aria-hidden="true">
-                <circle cx="30" cy="28" r="14" fill="#36C7FF"/>
-                <circle cx="230" cy="28" r="14" fill="#FFFFFF"/>
-                <line x1="48" y1="28" x2="198" y2="28" stroke="#FFFFFF" stroke-width="2" stroke-dasharray="8 5"/>
-                <polygon points="198,22 212,28 198,34" fill="#FFFFFF"/>
-            </svg>
-            <p class="howto-goal">Capture all enemy planets and destroy their ships to win.</p>
-            <p class="howto-line"><span class="howto-key">DRAG</span> from your planet to another to send ships.<br>Hold <span class="howto-key">Q</span> to send half.</p>
-            <p class="howto-line">Hold <span class="howto-key">W</span> while dragging to make a supply line: That planet will continue sending all its ships to the target.<br><span class="howto-key">CLICK</span> a line to remove it.</p>
-            <p class="howto-line"><span class="howto-key">DOUBLE-CLICK</span> your planet to upgrade it.</p>
-            <div class="howto-hud">
-                <div class="howto-hud-item"><span class="howto-btn">Pause</span><span class="howto-key">SPACE</span></div>
-                <div class="howto-hud-item"><span class="howto-btn">1X</span><span class="howto-key">1</span></div>
-                <div class="howto-hud-item"><span class="howto-btn">2X</span><span class="howto-key">2</span></div>
-                <div class="howto-hud-item"><span class="howto-btn">3X</span><span class="howto-key">3</span></div>
-                <div class="howto-hud-item"><span class="howto-btn">MENU</span><span class="howto-key">ESC</span></div>
-            </div>
-            <p class="howto-note">The buttons at the top work with these keys too.</p>
+            <p class="howto-goal">Take every enemy planet and destroy their ships.</p>
+            <table class="howto-table">
+                <tr><td>Send ships</td><td><span class="howto-key">DRAG</span> planet to planet</td></tr>
+                <tr><td>Send half</td><td><span class="howto-key">Q</span> + <span class="howto-key">DRAG</span></td></tr>
+                <tr><td>Supply line</td><td><span class="howto-key">W</span> + <span class="howto-key">DRAG</span></td></tr>
+                <tr><td>Remove line</td><td><span class="howto-key">CLICK</span> the line</td></tr>
+                <tr><td>Upgrade planet</td><td><span class="howto-key">DOUBLE-CLICK</span></td></tr>
+                <tr><td>Pause / Play</td><td><span class="howto-key">SPACE</span></td></tr>
+                <tr><td>Speed</td><td><span class="howto-key">1</span> <span class="howto-key">2</span> <span class="howto-key">3</span></td></tr>
+                <tr><td>Menu</td><td><span class="howto-key">ESC</span></td></tr>
+            </table>
+            <p class="howto-note">You can give orders while paused.</p>
             <button id="btn-howto-close" class="menu-btn btn-primary">GOT IT</button>
         </div>
     </div>
 
     <!-- Record: wins against each faction, rank and achievements -->
     <div id="record-modal" class="hidden">
-        <div class="howto-card record-card">
-            <h2 class="modal-title">CAREER</h2>
-            <p id="record-rank" class="record-rank"></p>
-            <p id="record-next" class="record-note"></p>
-            <table id="record-grid" class="record-grid"></table>
-            <p class="record-note">Rows are the faction you played, columns are the enemy. Numbers are wins-losses against that faction, . = not played yet. Spectator games do not count.</p>
-            <h3 class="record-sub">ACHIEVEMENTS <span id="record-ach-count"></span></h3>
-            <div id="record-badges" class="record-badges"></div>
-            <button id="btn-record-close" class="menu-btn btn-primary">CLOSE</button>
+        <div class="logbook">
+            <div class="setup-header-row">
+                <h2 class="menu-title">LOGBOOK</h2>
+                <button id="btn-record-close" class="arcade-toggle-btn">BACK</button>
+            </div>
+            <div class="logbook-summary">
+                <span id="record-rank"></span>
+                <div class="stat-bar"><div id="record-xp-fill" class="stat-fill"></div></div>
+                <span id="record-next"></span>
+                <span id="record-totals"></span>
+            </div>
+            <div class="logbook-cols">
+                <div class="logbook-col">
+                    <h3 class="record-sub">MATCHUPS</h3>
+                    <table id="record-grid" class="record-grid"></table>
+                    <p class="record-note">Rows: your faction. Columns: enemy. Wins-losses.</p>
+                </div>
+                <div class="logbook-col">
+                    <h3 class="record-sub">ACHIEVEMENTS <span id="record-ach-count"></span></h3>
+                    <div id="record-badges" class="record-badges"></div>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -179,12 +186,7 @@
             <div class="setup-header-row">
                 <h2 class="menu-title">MATCH SETUP</h2>
                 <div class="setup-header-right">
-                    <div class="mode-select-box">
-                        <span>MODE:</span>
-                        <button id="btn-toggle-gamemode" class="arcade-toggle-btn">PLAYER VS CPU</button>
-                    </div>
                     <div class="setup-tools">
-                        <button id="btn-setup-record" class="arcade-toggle-btn">CAREER</button>
                         <button id="btn-setup-howto" class="arcade-toggle-btn">HOW TO PLAY</button>
                         <button id="btn-setup-settings" class="arcade-toggle-btn">SETTINGS</button>
                     </div>
@@ -192,41 +194,44 @@
             </div>
 
             <div class="matchup-container">
-                <!-- Left Team Panel: Arcade Faction Cycler -->
                 <div class="team-panel team-home">
-                    <div id="p1-header-label" class="team-header">PLAYER 1</div>
                     <div class="arcade-selector">
-                        <button class="arcade-arrow-btn" id="p1-prev"><</button>
-                        <div id="p1-faction-display" class="arcade-faction-name">REMNANTS</div>
-                        <button class="arcade-arrow-btn" id="p1-next">></button>
+                        <button class="arcade-arrow-btn" id="p1-prev">&lt;</button>
+                        <div id="p1-faction-display" class="arcade-faction-name"></div>
+                        <button class="arcade-arrow-btn" id="p1-next">&gt;</button>
                     </div>
-                    <div id="p1-faction-info" class="faction-info"></div>
+                    <button id="p1-control" class="arcade-toggle-btn control-tag" title="Who controls this side"></button>
                 </div>
-
-                <!-- Center: VS badge -->
-                <div class="matchup-center">
-                    <div class="vs-badge">VS</div>
-                </div>
-
-                <!-- Right Team Panel: Arcade Faction Cycler -->
+                <div id="compare-list" class="compare-list"></div>
                 <div class="team-panel team-away">
-                    <div id="p2-header-label" class="team-header">CPU ENEMY</div>
                     <div class="arcade-selector">
-                        <button class="arcade-arrow-btn" id="p2-prev"><</button>
-                        <div id="p2-faction-display" class="arcade-faction-name">PROTOCOL</div>
-                        <button class="arcade-arrow-btn" id="p2-next">></button>
+                        <button class="arcade-arrow-btn" id="p2-prev">&lt;</button>
+                        <div id="p2-faction-display" class="arcade-faction-name"></div>
+                        <button class="arcade-arrow-btn" id="p2-next">&gt;</button>
                     </div>
-                    <div id="p2-faction-info" class="faction-info"></div>
+                    <button id="p2-control" class="arcade-toggle-btn control-tag" title="Who controls this side"></button>
                 </div>
             </div>
 
-            <!-- Arena selector: a small picture of every map's layout -->
+            <!-- Your record for the two factions on this map -->
+            <div id="matchup-line" class="matchup-line"></div>
+
+            <!-- Arena selector: one map at a time -->
             <div class="map-select-box">
-                <h3>SELECT ARENA</h3>
-                <div id="slot-buttons" class="map-grid"></div>
+                <div class="map-row">
+                    <button id="map-prev" class="arcade-arrow-btn">&lt;</button>
+                    <canvas id="map-preview" width="640" height="360"></canvas>
+                    <button id="map-next" class="arcade-arrow-btn">&gt;</button>
+                </div>
+                <h3 id="map-name"></h3>
                 <div id="map-description" class="map-description"></div>
-                <div id="map-progress" class="map-progress"></div>
             </div>
+
+            <!-- Profile card: top corner of the page, opens your stats -->
+            <button id="btn-profile" class="profile-card">
+                <span id="profile-rank"></span>
+                <span id="profile-badges"></span>
+            </button>
 
             <!-- Bottom Action Row -->
             <div class="menu-actions">
