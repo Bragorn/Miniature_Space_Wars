@@ -21,11 +21,6 @@
             <button id="btn-speed-3" class="hud-btn" title="Speed 3X (key 3)">3X</button>
             <button id="btn-esc-menu" class="hud-btn hud-btn-esc" title="Menu (Esc)">MENU</button>
         </div>
-        <div id="hud-rank" class="hud-rank hidden" title="Your rank, and achievements earned">
-            <span id="hud-rank-name"></span>
-            <span id="hud-rank-pips" class="hud-pips"></span>
-            <span id="hud-rank-badges"></span>
-        </div>
 
         <!-- Dev panel: only works when DEV_TOOLS is true in config.js -->
         <div id="dev-panel" class="dev-panel hidden">
@@ -35,6 +30,12 @@
                 <div id="dev-t2" class="dev-col"></div>
             </div>
         </div>
+    </div>
+
+    <div id="hud-rank" class="hud-rank hidden" title="Your rank, and achievements earned">
+        <span id="hud-rank-name"></span>
+        <span id="hud-rank-pips" class="hud-pips"></span>
+        <span id="hud-rank-badges"></span>
     </div>
 
     <!-- Badge and rank pop-ups -->
@@ -91,13 +92,14 @@
                 <span id="record-rank"></span>
                 <div class="stat-bar"><div id="record-xp-fill" class="stat-fill"></div></div>
                 <span id="record-next"></span>
-                <span id="record-totals"></span>
+                
             </div>
             <div class="logbook-cols">
                 <div class="logbook-col">
                     <h3 class="record-sub">MATCHUPS</h3>
                     <table id="record-grid" class="record-grid"></table>
                     <p class="record-note">Rows: your faction. Columns: enemy. Wins-losses.</p>
+                    <div id="record-stats" class="record-stats"></div>
                 </div>
                 <div class="logbook-col">
                     <h3 class="record-sub">ACHIEVEMENTS <span id="record-ach-count"></span></h3>

@@ -206,7 +206,7 @@ html, body {
     position: absolute;
     inset: -200vmax;
     z-index: -1;
-    background: rgba(0, 0, 0, 0.5);
+    background: rgba(0, 0, 0, 0.9);
 }
 
 /* ---- Settings rows ---- */
@@ -271,7 +271,7 @@ input[type=range]::-moz-range-thumb {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.5);   /* dims and blocks everything behind */
+    background: rgba(0, 0, 0, 0.9);   /* dims and blocks everything behind */
 }
 
 .howto-card {
@@ -924,7 +924,6 @@ input[type=range]::-moz-range-thumb {
 /* Stacked popups: only the bottom one dims the game (the others still block clicks) */
 body:has(#pause-modal:not(.hidden)) #settings-modal::before,
 body:has(#pause-modal:not(.hidden)) #confirm-modal::before,
-body:has(#settings-modal:not(.hidden)) #confirm-modal::before,
 body:has(#pause-modal:not(.hidden)) #howto-modal {
     background: transparent;
 }
@@ -1038,3 +1037,12 @@ body:has(#pause-modal:not(.hidden)) #howto-modal {
 
 /* Rank pips are hidden until rank emblems exist */
 .hud-pips { display: none !important; }
+
+#hud-rank { position: fixed; top: 9px; left: 9px; z-index: 100; height: auto; padding: 6px 9px; background: var(--c-bg); }
+#hud-top-center.hidden ~ #hud-rank { display: none; }
+#hud-rank-badges { display: none; }
+
+.menu-setup-card .menu-title, .logbook .menu-title { display: none; }
+.menu-setup-card .setup-header-row { position: fixed; top: 9px; right: 9px; border: none; padding: 0; }
+.logbook .setup-header-row { justify-content: flex-end; border: none; }
+.record-stats { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 18px 9px; text-align: left; color: var(--c-text); }

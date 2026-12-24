@@ -281,8 +281,7 @@ class App {
     // Profile card on the setup page: rank and badges (NEW = badges not looked at yet)
     updateRecordButton() {
         document.getElementById('profile-rank').textContent = Progress.rank().name;
-        document.getElementById('profile-badges').textContent =
-            `BADGES ${Progress.badgeCount()}/${Progress.badgeTotal()}${Progress.unseenCount() > 0 ? '  NEW' : ''}`;
+        document.getElementById('profile-badges').textContent = Progress.unseenCount() > 0 ? 'NEW ACHIEVEMENT' : '';
     }
 
     renderRecord() {
@@ -292,8 +291,14 @@ class App {
         document.getElementById('record-xp-fill').style.width = Math.round(rank.frac * 100) + '%';
         document.getElementById('record-next').textContent = rank.next
             ? `${rank.next.at - rank.xp} XP TO ${rank.next.name}` : 'TOP RANK';
-        document.getElementById('record-totals').textContent =
-            `WINS ${s.wins}   MATCHES ${s.matches}   MATCHUPS BEATEN ${rank.stars}/${Progress.TOTAL}`;
+        const hours = s.secs / 3600, best = Progress.data.fastest;
+        document.getElementById('record-stats').innerHTML = [
+            ['WINS', s.wins], ['LOSSES', Math.max(0, s.matches - s.wins)],
+            ['SHIPS DESTROYED', s.kills], ['SHIPS LOST', s.lost],
+            ['PLANETS CAPTURED', s.captures], ['UPGRADES', s.upgrades],
+            ['BEST WIN STREAK', s.bestStreak], ['TIME PLAYED', hours.toFixed(1) + 'H'],
+            ['FASTEST WIN', best ? Math.floor(best / 60) + 'M ' + Math.floor(best % 60) + 'S' : '-']
+        ].map(([name, v]) => `<span>${name}</span><span>${v}</span>`).join('');
 
         const table = document.getElementById('record-grid');
         table.innerHTML = '';
@@ -383,6 +388,7 @@ class App {
 
     // ---------- are-you-sure popup ----------
     askConfirm(text, onYes) {
+        document.getElementById('settings-modal').style.visibility = 'hidden';
         this.confirmYes = onYes;
         const box = document.getElementById('confirm-text');
         box.innerHTML = '';
@@ -400,6 +406,7 @@ class App {
         const fn = this.confirmYes;
         this.confirmYes = null;
         document.getElementById('confirm-modal').classList.add('hidden');
+        document.getElementById('settings-modal').style.visibility = '';
         if (yes && fn) fn();
         else if (document.activeElement) document.activeElement.blur();
     }
@@ -734,8 +741,11 @@ class App {
     // Your record on the selected map, for the faction you control against the other one
     updateMatchupLine() {
         const line = document.getElementById('matchup-line');
-        line.classList.toggle('hidden', this.humanSide === 0);
-        if (this.humanSide === 0) return;
+        if (this.humanSide === 0) {
+            line.className = 'matchup-line new';
+            line.textContent = 'CPU VS CPU   NOT RECORDED';
+            return;
+        }
         const ids = [this.factionsList[this.p1FactionIndex], this.factionsList[this.p2FactionIndex]];
         if (this.humanSide === 2) ids.reverse();
         const w = Progress.winsOn(ids[0], ids[1], this.selectedSlotNum);

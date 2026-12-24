@@ -40,8 +40,8 @@ const SPARK_SECONDS = 0.3;
 const SPARK_REACH = 18.0;          // px
 
 // ---------- Ship debris ----------
-const DEBRIS_KICK = 90.0;            // px/s burst with the blast, dies off fast (does not change the orbit)
-const DEBRIS_KICK_DECAY = 10.0;      // higher = burst ends sooner (distance is about KICK / DECAY)
+const DEBRIS_KICK = 80.0;            // px/s burst with the blast, dies off fast (does not change the orbit)
+const DEBRIS_KICK_DECAY = 8.0;      // higher = burst ends sooner (distance is about KICK / DECAY)
 const DEBRIS_MIN = 4;                // chunks per explosion
 const DEBRIS_MAX = 8;
 const DEBRIS_SPEED = 2.0;            // px/s outward push on top of the ship's own velocity
@@ -50,9 +50,9 @@ const DEBRIS_LIFE = 2.0;             // seconds until the chunks have faded out
 const DEBRIS_CELL = 1;               // world px per chunk cell
 const DEBRIS_MAX_CELLS = 7;          // biggest chunk (inside a 3x3 grid, never all 9)
 const DEBRIS_SHAPE_POOL = 24;        // random shapes made once at startup
-const DEBRIS_GLINT_RATE_MIN = 10;    // flicker speed range
-const DEBRIS_GLINT_RATE_MAX = 14;
-const DEBRIS_GLINT_LEVEL = 0.85;     // higher = rarer glints (0.85 is roughly one moment in six)
+const DEBRIS_GLINT_RATE_MIN = 0.1;    // flicker speed range
+const DEBRIS_GLINT_RATE_MAX = 0.5;
+const DEBRIS_GLINT_LEVEL = 0.99;     // higher = rarer glints (0.85 is roughly one moment in six)
 const DEBRIS_GLINT_COLOR = '#FFFFFF';
 
 // Random jagged chunk shapes, made once. Each is a list of [x, y] cell offsets around the chunk center.
