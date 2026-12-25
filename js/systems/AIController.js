@@ -3,7 +3,8 @@
 // so fog of war / difficulty levels can be added there later.
 // Switches for A/B testing AI changes (sim.html has a checkbox for these)
 const AI_OPTS = {
-    idleScore: 0.1   // how attractive "do nothing" is next to attacking or saving up
+    idleScore: 0.1,   // how attractive "do nothing" is next to attacking or saving up
+    upgradeFirst: 0.5   // share of planets that upgrade before expanding
 };
 
 class AIController {

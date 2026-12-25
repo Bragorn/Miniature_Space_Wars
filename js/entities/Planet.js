@@ -1,8 +1,8 @@
 class Planet {
     static DEFAULT_TIER_STATS = {
-        1: { radius: 30, maxHP: 10, spawnInterval: 3.0, upgradeCost: 10 },
-        2: { radius: 30, maxHP: 20, spawnInterval: 1.5, upgradeCost: 20 },
-        3: { radius: 30, maxHP: 30, spawnInterval: 1.0, upgradeCost:  0 }
+        1: { radius: 30, maxHP: 10, spawnInterval: 3.0,  upgradeCost: 10 },
+        2: { radius: 30, maxHP: 20, spawnInterval: 1.2,  upgradeCost: 20 },
+        3: { radius: 30, maxHP: 30, spawnInterval: 0.75, upgradeCost:  0 }
     };
 
     static NEUTRAL_START_HP = 5;

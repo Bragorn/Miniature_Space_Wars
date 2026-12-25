@@ -264,29 +264,42 @@ class Renderer {
         ctx.closePath();
     }
 
-        // Radio links inside each travelling group (same start and destination)
+    // Radio links inside each travelling group (same start and destination)
     drawFleetNetwork(ships, gameManager) {
-        const ctx = this.ctx;
         const showAll = gameManager.gameMode === 'CPU_VS_CPU';
-        const planets = gameManager.planets;
-        const fleets = new Map();
+        const active = s => !s.dead && (s.state === 'launching' || s.state === 'moving' || s.state === 'insertion');
+        const now = performance.now();
+        if (!this.links || now - this.linkTime > 200) {
+            this.linkTime = now;
+            this.links = this.buildFleetLinks(ships.filter(s => active(s) && s.netFrom && (showAll || s.owner === 1)), gameManager.planets);
+        }
+        const ctx = this.ctx;
+        ctx.save();
+        ctx.lineWidth = 0.7;
+        ctx.globalAlpha = 0.4;
+        for (const [color, pairs] of this.links) {
+            ctx.strokeStyle = color;
+            ctx.beginPath();
+            for (const [a, b] of pairs) {
+                if (!active(a) || !active(b)) continue;
+                ctx.moveTo(a.x, a.y);
+                ctx.lineTo(b.x, b.y);
+            }
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
+    buildFleetLinks(ships, planets) {
+        const fleets = new Map(), links = new Map();
         for (const s of ships) {
-            if (s.dead || !s.netFrom || (!showAll && s.owner !== 1)) continue;
-            if (s.state !== 'launching' && s.state !== 'moving' && s.state !== 'insertion') continue;
             const key = s.owner + ':' + planets.indexOf(s.netFrom) + ':' + planets.indexOf(s.targetPlanet);
             if (!fleets.has(key)) fleets.set(key, []);
             fleets.get(key).push(s);
         }
-
-        ctx.save();
-        ctx.lineWidth = 0.7;          // thickness
-        ctx.globalAlpha = 0.45;       // faintness
-        ctx.setLineDash([3, 3]);
-        ctx.lineDashOffset = -gameManager.simTime * 20;   // signal flow speed
         for (const list of fleets.values()) {
-            ctx.strokeStyle = list[0].color;
-            ctx.beginPath();
-            // add the closest reachable ship to the network, one at a time
+            if (!links.has(list[0].color)) links.set(list[0].color, []);
+            const pairs = links.get(list[0].color);
             const rest = list.map(s => ({ s, d: Infinity, from: null }));
             let last = rest.pop().s;
             while (rest.length) {
@@ -297,16 +310,14 @@ class Renderer {
                     if (d < n.d && hasLineOfSight(last, n.s, planets)) { n.d = d; n.from = last; }
                     if (n.d < rest[best].d) best = i;
                 }
-                const next = rest.splice(best, 1)[0];
-                if (next.from) {
-                    ctx.moveTo(next.from.x, next.from.y);
-                    ctx.lineTo(next.s.x, next.s.y);
-                }
+                const next = rest[best];
+                rest[best] = rest[rest.length - 1];
+                rest.pop();
+                if (next.from) pairs.push([next.from, next.s]);
                 last = next.s;
             }
-            ctx.stroke();
         }
-        ctx.restore();
+        return links;
     }
 
     drawShips(ships, gameManager) {

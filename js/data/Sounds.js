@@ -6,7 +6,7 @@
 //   maxVoices max copies playing at once
 //   bus       'sfx' | 'ui' | 'music'
 const SOUND_DATA = {
-    laser:          { file: 'audio/laser.wav',              volume: 0.40, pitchVar: 0.15, cooldown: 0.00, maxVoices: 16, bus: 'sfx' },
+    laser:          { file: 'audio/laser.wav',              volume: 0.40, pitchVar: 0.15, cooldown: 0.05, maxVoices: 16, bus: 'sfx' },
     planet_capture: { file: 'audio/planetCaptured.wav',     volume: 0.25, pitchVar: 0.00, cooldown: 0.00, maxVoices: 4,  bus: 'sfx' },
     planet_lost:    { file: 'audio/planetLost.wav',         volume: 0.25, pitchVar: 0.00, cooldown: 0.00, maxVoices: 4,  bus: 'sfx' },
     victory:        { file: 'audio/victory.wav',            volume: 0.30, pitchVar: 0.00, cooldown: 0.00, maxVoices: 1,  bus: 'sfx' },

@@ -26,32 +26,25 @@ const AudioManager = {
         const def = SOUND_DATA[id];
         const tpl = this.templates.get(id);
         if (!def || !tpl || tpl.error) return;
-
-        // Anti-spam: per-sound cooldown and voice cap
         const now = performance.now() / 1000;
         if (now - (this.lastPlayed.get(id) || -Infinity) < def.cooldown) return;
-        const active = this.voices.get(id) || 0;
-        if (active >= def.maxVoices) return;
-        this.lastPlayed.set(id, now);
-        this.voices.set(id, active + 1);
 
-        const a = tpl.cloneNode();
-        const busVol = this.volumes[def.bus] !== undefined ? this.volumes[def.bus] : 1;
-        const vol = def.volume * (opts.volume !== undefined ? opts.volume : 1) * busVol * this.volumes.master;
+        const pool = tpl.pool || (tpl.pool = []);
+        let a = pool.find(v => v.paused || v.ended);
+        if (!a) {
+            if (pool.length >= def.maxVoices) return;
+            a = tpl.cloneNode();
+            pool.push(a);
+        }
+        this.lastPlayed.set(id, now);
+        const bus = this.volumes[def.bus] !== undefined ? this.volumes[def.bus] : 1;
+        const vol = def.volume * (opts.volume !== undefined ? opts.volume : 1) * bus * this.volumes.master;
         a.volume = Math.max(0, Math.min(1, vol));
         a.preservesPitch = false;
         a.playbackRate = 1 + (Math.random() * 2 - 1) * (def.pitchVar || 0);
-
-        let done = false;
-        const release = () => {
-            if (done) return;
-            done = true;
-            this.voices.set(id, Math.max(0, (this.voices.get(id) || 1) - 1));
-        };
-        a.addEventListener('ended', release, { once: true });
-        a.addEventListener('error', release, { once: true });
+        a.currentTime = 0;
         const p = a.play();
-        if (p && p.catch) p.catch(release); // e.g. blocked before the first click
+        if (p && p.catch) p.catch(() => {});
     },
 
     setVolume(bus, value) {
