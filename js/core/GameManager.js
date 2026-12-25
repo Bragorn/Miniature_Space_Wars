@@ -208,6 +208,7 @@ class GameManager {
             ship.targetPlanet = targetPlanet;
             ship.state = 'launching';
             ship.launchProgress = 0;
+            ship.netFrom = sourcePlanet;
         });
     }
 

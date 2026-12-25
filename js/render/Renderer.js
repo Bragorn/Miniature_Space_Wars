@@ -264,6 +264,51 @@ class Renderer {
         ctx.closePath();
     }
 
+        // Radio links inside each travelling group (same start and destination)
+    drawFleetNetwork(ships, gameManager) {
+        const ctx = this.ctx;
+        const showAll = gameManager.gameMode === 'CPU_VS_CPU';
+        const planets = gameManager.planets;
+        const fleets = new Map();
+        for (const s of ships) {
+            if (s.dead || !s.netFrom || (!showAll && s.owner !== 1)) continue;
+            if (s.state !== 'launching' && s.state !== 'moving' && s.state !== 'insertion') continue;
+            const key = s.owner + ':' + planets.indexOf(s.netFrom) + ':' + planets.indexOf(s.targetPlanet);
+            if (!fleets.has(key)) fleets.set(key, []);
+            fleets.get(key).push(s);
+        }
+
+        ctx.save();
+        ctx.lineWidth = 0.7;          // thickness
+        ctx.globalAlpha = 0.45;       // faintness
+        ctx.setLineDash([3, 3]);
+        ctx.lineDashOffset = -gameManager.simTime * 20;   // signal flow speed
+        for (const list of fleets.values()) {
+            ctx.strokeStyle = list[0].color;
+            ctx.beginPath();
+            // add the closest reachable ship to the network, one at a time
+            const rest = list.map(s => ({ s, d: Infinity, from: null }));
+            let last = rest.pop().s;
+            while (rest.length) {
+                let best = 0;
+                for (let i = 0; i < rest.length; i++) {
+                    const n = rest[i];
+                    const d = (n.s.x - last.x) ** 2 + (n.s.y - last.y) ** 2;
+                    if (d < n.d && hasLineOfSight(last, n.s, planets)) { n.d = d; n.from = last; }
+                    if (n.d < rest[best].d) best = i;
+                }
+                const next = rest.splice(best, 1)[0];
+                if (next.from) {
+                    ctx.moveTo(next.from.x, next.from.y);
+                    ctx.lineTo(next.s.x, next.s.y);
+                }
+                last = next.s;
+            }
+            ctx.stroke();
+        }
+        ctx.restore();
+    }
+
     drawShips(ships, gameManager) {
         if (ships.length === 0) return;
         const ctx = this.ctx;
@@ -297,26 +342,7 @@ class Renderer {
             }
         }
 
-        // Queued-to-depart outline: steady thin white outline around the hull while waiting for the window.
-        // Shown for your own ships (both teams in spectator mode).
-        const showAll = gameManager.gameMode === 'CPU_VS_CPU';
-        let anyQueued = false;
-        ctx.beginPath();
-        for (const list of byColor.values()) {
-            for (let i = 0; i < list.length; i++) {
-                const s = list[i];
-                if (s.state !== 'launching' || s.burning) continue;
-                if (!showAll && s.owner !== 1) continue;
-                this.addHullPath(s);
-                anyQueued = true;
-            }
-        }
-        if (anyQueued) {
-            ctx.strokeStyle = '#FFFFFF';
-            ctx.lineWidth = 2.4;
-            ctx.lineJoin = 'round';
-            ctx.stroke();
-        }
+        this.drawFleetNetwork(ships, gameManager);
 
         // Hulls: one fill per faction
         for (const [color, list] of byColor) {
