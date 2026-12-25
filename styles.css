@@ -1037,12 +1037,24 @@ body:has(#pause-modal:not(.hidden)) #howto-modal {
 
 /* Rank pips are hidden until rank emblems exist */
 .hud-pips { display: none !important; }
+.menu-setup-card .menu-title, .logbook .menu-title { display: none; }
+.menu-setup-card .setup-header-row { position: fixed; top: 9px; right: 9px; border: none; padding: 0; }
+.logbook .setup-header-row { justify-content: flex-end; border: none; }
+.record-stats { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 18px 9px; text-align: left; color: var(--c-text); }
+
+.ach-cat { background: var(--c-text); color: var(--c-bg); border: none; padding: 3px 6px; margin: 27px 0 6px; }
+.ach-cat:first-child { margin-top: 0; }
+.ach:not(.complete) { border-color: #555; }
+
+.rank-ladder { display: grid; grid-template-columns: 1fr repeat(3, 70px); gap: 3px; margin: 9px; text-align: left; color: var(--c-text); }
+.rank-ladder .step { border: 1px solid #444; padding: 3px; text-align: center; }
+.rank-ladder .done { background: var(--c-text); color: var(--c-bg); }
+.rank-ladder .now { border-color: var(--c-text); outline: 1px solid var(--c-text); }
 
 #hud-rank { position: fixed; top: 9px; left: 9px; z-index: 100; height: auto; padding: 6px 9px; background: var(--c-bg); }
 #hud-top-center.hidden ~ #hud-rank { display: none; }
 #hud-rank-badges { display: none; }
 
-.menu-setup-card .menu-title, .logbook .menu-title { display: none; }
-.menu-setup-card .setup-header-row { position: fixed; top: 9px; right: 9px; border: none; padding: 0; }
-.logbook .setup-header-row { justify-content: flex-end; border: none; }
-.record-stats { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 18px 9px; text-align: left; color: var(--c-text); }
+#pause-modal::before, #settings-modal::before, #confirm-modal::before, #game-over-modal::before { background: transparent; }
+#pause-modal, #settings-modal, #confirm-modal, #game-over-modal { box-shadow: 0 0 0 200vmax rgba(0,0,0,0.92); }
+body:has(#pause-modal:not(.hidden)) #settings-modal { box-shadow: none; }

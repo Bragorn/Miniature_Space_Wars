@@ -320,6 +320,21 @@ class App {
                 td.textContent = cell.state === 'self' ? '-' : cell.state === 'none' ? '.' : cell.w + '-' + cell.l;
             }
         }
+        const ladder = document.getElementById('rank-ladder');
+        ladder.innerHTML = '';
+        const add = (text, cls) => {
+            const e = document.createElement('span');
+            e.textContent = text;
+            e.className = cls;
+            ladder.appendChild(e);
+        };
+        for (let r = Progress.RANKS.length - 1; r >= 0; r--) {   // highest rank on top
+            add(Progress.RANKS[r].name, '');
+            for (const st of Progress.levelTable().filter(x => x.rankIndex === r)) {
+                const cls = st.index < rank.level ? 'step done' : st.index === rank.level ? 'step now' : 'step';
+                add(st.name.split(' ').pop() + '  ' + st.at, cls);
+            }
+        }
 
         this.renderAchievements();
     }
@@ -358,9 +373,10 @@ class App {
             return d;
         };
         const tile = el('ach' + (fam.complete ? ' complete' : '') + (fam.hasNew ? ' new' : ''));
-
         const head = el('ach-head');
-        head.appendChild(el('ach-name', fam.title));
+        const title = el('ach-name', fam.title);
+        if (fam.id.startsWith('faction_') && !fam.complete) title.style.color = FACTION_DATA[fam.id.slice(8)].color;
+        head.appendChild(title);
         const right = el('ach-pips');
         if (fam.hasNew) {
             const tag = document.createElement('span');
