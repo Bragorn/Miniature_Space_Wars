@@ -83,25 +83,24 @@
 
     <!-- Record: wins against each faction, rank and achievements -->
     <div id="record-modal" class="hidden">
+        <div class="page-tools">
+            <button id="btn-record-close" class="arcade-toggle-btn">BACK</button>
+        </div>
         <div class="logbook">
-            <div class="setup-header-row">
-                <h2 class="menu-title">LOGBOOK</h2>
-                <button id="btn-record-close" class="arcade-toggle-btn">BACK</button>
-            </div>
-            <div class="logbook-summary">
-                <span id="record-rank"></span>
-                <div class="stat-bar"><div id="record-xp-fill" class="stat-fill"></div></div>
-                <span id="record-next"></span>
-                
-            </div>
             <div class="logbook-cols">
                 <div class="logbook-col">
+                    <h3 class="record-sub">RANKS</h3>
+                    <div class="logbook-summary">
+                        <span id="record-rank"></span>
+                        <div class="stat-bar"><div id="record-xp-fill" class="stat-fill"></div></div>
+                        <span id="record-next"></span>
+                    </div>
+                    <div id="rank-ladder" class="rank-ladder"></div>
                     <h3 class="record-sub">MATCHUPS</h3>
                     <table id="record-grid" class="record-grid"></table>
                     <p class="record-note">Rows: your faction. Columns: enemy. Wins-losses.</p>
+                    <h3 class="record-sub">LIFETIME</h3>
                     <div id="record-stats" class="record-stats"></div>
-                    <h3 class="record-sub">RANKS</h3>
-                    <div id="rank-ladder" class="rank-ladder"></div>
                 </div>
                 <div class="logbook-col">
                     <h3 class="record-sub">ACHIEVEMENTS <span id="record-ach-count"></span></h3>
@@ -187,14 +186,10 @@
         </div>
 
         <div id="menu-match-setup" class="menu-card menu-setup-card" style="display: none;">
-            <div class="setup-header-row">
-                <h2 class="menu-title">MATCH SETUP</h2>
-                <div class="setup-header-right">
-                    <div class="setup-tools">
-                        <button id="btn-setup-howto" class="arcade-toggle-btn">HOW TO PLAY</button>
-                        <button id="btn-setup-settings" class="arcade-toggle-btn">SETTINGS</button>
-                    </div>
-                </div>
+            <div class="page-tools">
+                <button id="btn-setup-back" class="arcade-toggle-btn">BACK</button>
+                <button id="btn-setup-howto" class="arcade-toggle-btn">HOW TO PLAY</button>
+                <button id="btn-setup-settings" class="arcade-toggle-btn">SETTINGS</button>
             </div>
 
             <div class="matchup-container">
@@ -223,9 +218,11 @@
             <!-- Arena selector: one map at a time -->
             <div class="map-select-box">
                 <div class="map-row">
+                    <div id="map-peek-prev" class="map-peek prev"><canvas width="640" height="360"></canvas></div>
                     <button id="map-prev" class="arcade-arrow-btn">&lt;</button>
                     <canvas id="map-preview" width="640" height="360"></canvas>
                     <button id="map-next" class="arcade-arrow-btn">&gt;</button>
+                    <div id="map-peek-next" class="map-peek next"><canvas width="640" height="360"></canvas></div>
                 </div>
                 <h3 id="map-name"></h3>
                 <div id="map-description" class="map-description"></div>
@@ -239,7 +236,6 @@
 
             <!-- Bottom Action Row -->
             <div class="menu-actions">
-                <button id="btn-setup-back" class="menu-btn">BACK</button>
                 <button id="btn-export-data" class="menu-btn">DATA (0)</button>
                 <button id="btn-quick-match" class="menu-btn">QUICK MATCH</button>
                 <button id="btn-setup-launch" class="menu-btn btn-primary">LAUNCH MATCH</button>

@@ -89,6 +89,8 @@ class App {
         $('p2-control').addEventListener('click', () => this.setHumanSide(this.humanSide === 2 ? 0 : 2));
         $('map-prev').addEventListener('click', () => this.cycleMap(-1));
         $('map-next').addEventListener('click', () => this.cycleMap(1));
+        $('map-peek-prev').addEventListener('click', () => this.cycleMap(-1));
+        $('map-peek-next').addEventListener('click', () => this.cycleMap(1));
 
         // Pause menu (MENU button / Esc) and settings
         $('btn-esc-menu').addEventListener('click', () => this.openPauseMenu());
@@ -320,19 +322,24 @@ class App {
                 td.textContent = cell.state === 'self' ? '-' : cell.state === 'none' ? '.' : cell.w + '-' + cell.l;
             }
         }
+        // Rank list: Recruit on top. Earned cells are full, the next one fills like the XP bar.
         const ladder = document.getElementById('rank-ladder');
         ladder.innerHTML = '';
-        const add = (text, cls) => {
-            const e = document.createElement('span');
-            e.textContent = text;
-            e.className = cls;
-            ladder.appendChild(e);
-        };
-        for (let r = Progress.RANKS.length - 1; r >= 0; r--) {   // highest rank on top
-            add(Progress.RANKS[r].name, '');
-            for (const st of Progress.levelTable().filter(x => x.rankIndex === r)) {
-                const cls = st.index < rank.level ? 'step done' : st.index === rank.level ? 'step now' : 'step';
-                add(st.name.split(' ').pop() + '  ' + st.at, cls);
+        const steps = Progress.levelTable();
+        for (let r = 0; r < Progress.RANKS.length; r++) {
+            const name = document.createElement('span');
+            name.textContent = Progress.RANKS[r].name;
+            ladder.appendChild(name);
+            for (const st of steps.filter(x => x.rankIndex === r)) {
+                const next = st.index === rank.level + 1;
+                const cell = document.createElement('span');
+                cell.className = next ? 'step next' : 'step';
+                const fill = document.createElement('i');
+                fill.style.width = st.index <= rank.level ? '100%' : next ? Math.round(rank.frac * 100) + '%' : '0';
+                const text = document.createElement('b');
+                text.textContent = st.name.split(' ').pop() + (next ? '  ' + st.at : '');
+                cell.append(fill, text);
+                ladder.appendChild(cell);
             }
         }
 
@@ -541,8 +548,7 @@ class App {
                 el.className = 'compare-val';
                 el.textContent = value;
                 if (value !== other && (value < other) === !!stat.low) {
-                    el.style.background = f.color;
-                    el.style.color = App.inkFor(f.color);
+                    el.style.color = f.color;
                 }
                 return el;
             };
@@ -780,17 +786,25 @@ class App {
 
     renderMapSlots() {
         const map = this.registry.getMap(this.selectedSlotNum);
-        document.getElementById('map-name').textContent = map.name.toUpperCase();
+        document.getElementById('map-name').textContent =
+            `${this.selectedSlotNum}/${this.registry.getAllMaps().length}  ${map.name.toUpperCase()}`;
         document.getElementById('map-description').textContent = map.description;
         this.drawMap();
     }
 
     // Draws the selected map's real layout (same scaling as the match) in the two chosen faction colors
+    // The selected map, plus a dimmed cut-off look at the one on each side
     drawMap() {
         this.updateMatchupLine();
-        const cfg = window.GAME_CONFIG;
+        const n = this.registry.getAllMaps().length;
         const slot = this.selectedSlotNum;
-        const canvas = document.getElementById('map-preview');
+        this.drawMapOn(document.getElementById('map-preview'), slot);
+        this.drawMapOn(document.querySelector('#map-peek-prev canvas'), (slot - 2 + n) % n + 1);
+        this.drawMapOn(document.querySelector('#map-peek-next canvas'), slot % n + 1);
+    }
+
+    drawMapOn(canvas, slot) {
+        const cfg = window.GAME_CONFIG;
         const g = canvas.getContext('2d');
         const w = canvas.width, h = canvas.height;
         const s = w / cfg.WORLD_WIDTH;

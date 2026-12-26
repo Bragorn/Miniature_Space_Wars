@@ -1037,19 +1037,12 @@ body:has(#pause-modal:not(.hidden)) #howto-modal {
 
 /* Rank pips are hidden until rank emblems exist */
 .hud-pips { display: none !important; }
-.menu-setup-card .menu-title, .logbook .menu-title { display: none; }
-.menu-setup-card .setup-header-row { position: fixed; top: 9px; right: 9px; border: none; padding: 0; }
-.logbook .setup-header-row { justify-content: flex-end; border: none; }
 .record-stats { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 18px 9px; text-align: left; color: var(--c-text); }
 
 .ach-cat { background: var(--c-text); color: var(--c-bg); border: none; padding: 3px 6px; margin: 27px 0 6px; }
 .ach-cat:first-child { margin-top: 0; }
 .ach:not(.complete) { border-color: #555; }
 
-.rank-ladder { display: grid; grid-template-columns: 1fr repeat(3, 70px); gap: 3px; margin: 9px; text-align: left; color: var(--c-text); }
-.rank-ladder .step { border: 1px solid #444; padding: 3px; text-align: center; }
-.rank-ladder .done { background: var(--c-text); color: var(--c-bg); }
-.rank-ladder .now { border-color: var(--c-text); outline: 1px solid var(--c-text); }
 
 #hud-rank { position: fixed; top: 9px; left: 9px; z-index: 100; height: auto; padding: 6px 9px; background: var(--c-bg); }
 #hud-top-center.hidden ~ #hud-rank { display: none; }
@@ -1058,3 +1051,32 @@ body:has(#pause-modal:not(.hidden)) #howto-modal {
 #pause-modal::before, #settings-modal::before, #confirm-modal::before, #game-over-modal::before { background: transparent; }
 #pause-modal, #settings-modal, #confirm-modal, #game-over-modal { box-shadow: 0 0 0 200vmax rgba(0,0,0,0.92); }
 body:has(#pause-modal:not(.hidden)) #settings-modal { box-shadow: none; }
+/* ================= LAYOUT PASS ================= */
+/* Every page: Back and tools top left, outside the boxes */
+.page-tools { position: fixed; top: 9px; left: 9px; display: flex; gap: var(--s2); pointer-events: auto; z-index: 5; }
+.profile-card { left: auto; right: 9px; }
+
+/* Match setup: fewer boxes */
+.matchup-container .team-panel { border: none; }
+.matchup-container .arcade-selector { border: none; }
+
+/* Neighbouring maps, cut off and dimmed */
+#map-preview { width: 400px; }
+.map-peek { display: flex; width: 90px; overflow: hidden; opacity: 0.3; cursor: pointer; }
+.map-peek:hover { opacity: 0.6; }
+.map-peek canvas { flex: none; width: 400px; height: 225px; border: 1px solid var(--c-line); }
+.map-peek.prev { justify-content: flex-end; }
+@media (max-width: 800px) { .map-peek { display: none; } }
+
+/* Logbook */
+.logbook { height: 90vh; margin-top: 18px; }
+.logbook-summary { grid-template-columns: auto 1fr auto; gap: var(--s3); margin: var(--s3) var(--s3) 0; }
+.logbook .record-sub { margin: var(--s3) 0; padding: 3px 6px; background: var(--c-text); color: var(--c-bg); }
+.logbook .record-sub span { color: inherit; }
+.record-stats span:nth-child(odd)::after { content: ' -'; }
+
+.rank-ladder { display: grid; grid-template-columns: 1fr repeat(3, 80px); gap: 3px; margin: var(--s3); text-align: left; color: var(--c-text); }
+.rank-ladder .step { position: relative; isolation: isolate; padding: 3px; text-align: center; border: 1px solid #444; background: var(--c-bg); }
+.rank-ladder .step.next { border-color: var(--c-text); }
+.rank-ladder .step i { position: absolute; top: 0; bottom: 0; left: 0; background: #fff; }
+.rank-ladder .step b { position: relative; color: #fff; mix-blend-mode: difference; }
