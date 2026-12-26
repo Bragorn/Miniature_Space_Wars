@@ -16,19 +16,11 @@ class HUD {
             speed3: $('btn-speed-3'),
             rankBox: $('hud-rank'),
             rankName: $('hud-rank-name'),
-            rankPips: $('hud-rank-pips'),
-            rankBadges: $('hud-rank-badges'),
             devPanel: $('dev-panel'),
             devT1: $('dev-t1'),
             devT2: $('dev-t2')
         };
 
-        this.pips = [];
-        for (let i = 0; i < Progress.RANKS.length; i++) {
-            const pip = document.createElement('i');
-            this.el.rankPips.appendChild(pip);
-            this.pips.push(pip);
-        }
         this.bindButtons();
     }
 
@@ -57,15 +49,11 @@ class HUD {
         this.el.bar.classList.add('hidden');
     }
 
-    // Rank box next to the buttons: rank name, one pip per rank reached, badges earned.
-    // visible = true/false to show or hide it (hidden in spectator games), omit to just refresh.
+    // Small profile card with your rank name. visible = true/false to show or hide it, omit to just refresh.
     refreshRank(visible) {
         const el = this.el;
         if (visible !== undefined) el.rankBox.classList.toggle('hidden', !visible);
-        const r = Progress.rank();
-        this.setText(el.rankName, r.name);
-        this.setText(el.rankBadges, Progress.badgeCount() + '/' + Progress.badgeTotal());
-        this.pips.forEach((pip, i) => pip.classList.toggle('on', i <= r.index));
+        this.setText(el.rankName, Progress.rank().name);
     }
 
     toggleDevPanel() {

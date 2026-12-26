@@ -115,3 +115,28 @@ const SUPPLY_DASH_HOSTILE = [4, 4];         // plain dashes: target is neutral o
 const SUPPLY_FLOW_SPEED = 14;              // px/s the dashes slide toward the target
 
 
+
+// The same sky every time for a given seed. Sizes are in canvas pixels.
+function makeStars(w, h, dpr, seed) {
+    let a = seed;
+    const rand = () => {
+        a = (a + 0x6D2B79F5) | 0;
+        let t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+    const totalW = STAR_COLORS.reduce((sum, c) => sum + c.w, 0);
+    const count = Math.round((w / dpr) * (h / dpr) / 1e6 * STAR_DENSITY);
+    const stars = [];
+    for (let i = 0; i < count; i++) {
+        let pick = rand() * totalW;
+        let col = STAR_COLORS[0];
+        for (const c of STAR_COLORS) {
+            if ((pick -= c.w) < 0) { col = c; break; }
+        }
+        const alpha = STAR_MIN_ALPHA + rand() * rand() * (STAR_MAX_ALPHA - STAR_MIN_ALPHA);
+        const x = Math.floor(rand() * w), y = Math.floor(rand() * h);
+        stars.push({ x, y, alpha, style: `rgba(${col.rgb[0]},${col.rgb[1]},${col.rgb[2]},${alpha})` });
+    }
+    return stars;
+}

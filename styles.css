@@ -6,6 +6,7 @@
     src: url('fonts/OCRA.ttf') format('truetype');
     font-weight: normal;
     font-style: normal;
+    font-display: block;
 }
 
 /* ================= VARIABLES ================= */
@@ -17,7 +18,11 @@
     --c-danger: #ffffff;
 
     /* 3px spacing grid */
-    --font: 9px;   /* UI text size. Test other sizes with fonttest.html before changing */
+    --font: 9px;
+
+    /* OCR-A letters are 6.5px wide at 9px: these spacings put every letter on a whole pixel */
+    --track: 0.5px;
+    --track-wide: 1.5px;   /* UI text size. Test other sizes with fonttest.html before changing */
 
     --s1: 3px;
     --s2: 6px;
@@ -35,6 +40,12 @@
     font-family: 'OCR-A', monospace;
     font-size: var(--font);
     font-weight: normal;
+    font-synthesis: none;   /* never fake bold or italic */
+    font-kerning: none;
+}
+
+html, body, button {
+    letter-spacing: var(--track);
 }
 
 html, body {
@@ -84,7 +95,7 @@ html, body {
     min-width: 5ch;
     line-height: 1;
     color: var(--c-text);
-    letter-spacing: 1px;
+    letter-spacing: var(--track-wide);
     text-align: center;
 }
 
@@ -146,7 +157,12 @@ html, body {
     text-align: center;
     background: var(--c-bg);
     border: 1px solid var(--c-line-hi);
+    box-shadow: 0 0 0 200vmax rgba(0, 0, 0, 0.92);   /* dims the game */
 }
+
+/* Stacked popups: only the bottom one dims */
+body:has(#pause-modal:not(.hidden)) #settings-modal { box-shadow: none; }
+body:has(#pause-modal:not(.hidden)) #howto-modal { background: transparent; }
 
 #pause-modal {
     z-index: 300;
@@ -158,9 +174,6 @@ html, body {
     width: 324px;
 }
 
-
-
-
 #confirm-modal {
     z-index: 500;   /* above settings */
     width: 300px;
@@ -170,7 +183,7 @@ html, body {
 .modal-title {
     margin-bottom: var(--s4);
     color: var(--c-text);
-    letter-spacing: 2px;
+    letter-spacing: var(--track-wide);
 }
 
 #pause-confirm p,
@@ -179,8 +192,6 @@ html, body {
     margin-bottom: var(--s3);
     line-height: 1.5;
 }
-
-
 
 .pause-actions {
     display: flex;
@@ -205,8 +216,7 @@ html, body {
     content: '';
     position: absolute;
     inset: -200vmax;
-    z-index: -1;
-    background: rgba(0, 0, 0, 0.9);
+    z-index: -1   /* invisible: only blocks clicks behind */;
 }
 
 /* ---- Settings rows ---- */
@@ -222,7 +232,7 @@ html, body {
 .setting-row label {
     grid-column: 1 / -1;
     color: var(--c-text);
-    letter-spacing: 1px;
+    letter-spacing: var(--track-wide);
 }
 
 .setting-val {
@@ -271,13 +281,14 @@ input[type=range]::-moz-range-thumb {
     display: flex;
     align-items: center;
     justify-content: center;
-    background: rgba(0, 0, 0, 0.9);   /* dims and blocks everything behind */
 }
+
+#howto-modal { background: rgba(0, 0, 0, 0.92); }
+#record-modal { background: #060912; }
 
 .howto-card {
     width: 420px;
-    max-width: 94vw;
-    max-height: 94vh;
+    max-height: 684px;
     overflow-y: auto;
     padding: var(--s4);
     text-align: center;
@@ -285,13 +296,7 @@ input[type=range]::-moz-range-thumb {
     border: 1px solid var(--c-line-hi);
 }
 
-.howto-diagram {
-    display: block;
-    margin: 0 auto var(--s3);
-}
-
 .howto-goal,
-.howto-line,
 .howto-note {
     color: var(--c-text);
     line-height: 1.8;
@@ -307,30 +312,16 @@ input[type=range]::-moz-range-thumb {
 }
 
 /* A copy of the top buttons with their keys underneath */
-.howto-hud {
-    display: flex;
-    justify-content: center;
-    gap: var(--s3);
-    margin: var(--s4) 0 var(--s3);
-}
 
-.howto-hud-item {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: var(--s2);
-}
-
-.howto-btn {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 42px;
-    height: 16px;
-    padding: 0 var(--s2);
+.howto-table {
+    width: 100%;
+    margin: var(--s3) 0;
+    border-collapse: collapse;
+    text-align: left;
     color: var(--c-text);
-    border: 1px solid var(--c-line);
 }
+
+.howto-table td { padding: var(--s2); border-bottom: 1px solid #333; }
 
 .howto-card .menu-btn {
     margin-top: var(--s2);
@@ -358,16 +349,6 @@ input[type=range]::-moz-range-thumb {
     overflow-y: auto;
     background: var(--c-bg);
     border: 1px solid var(--c-line);
-}
-
-#menu-title h2,
-.menu-title {
-    color: var(--c-text);
-    letter-spacing: 2px;
-}
-
-.menu-title {
-    margin: 0;
 }
 
 /* Buttons: outlined, invert on hover */
@@ -405,41 +386,6 @@ input[type=range]::-moz-range-thumb {
 }
 
 /* ---- Match setup ---- */
-.menu-setup-card {
-    width: 92%;
-    max-width: 780px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-}
-
-.setup-header-row {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    padding-bottom: var(--s2);
-    border-bottom: 1px solid var(--c-line);
-}
-
-.setup-header-right {
-    display: flex;
-    align-items: center;
-    gap: var(--s4);
-}
-
-.setup-tools {
-    display: flex;
-    gap: var(--s2);
-}
-
-.mode-select-box {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-}
-
-.mode-select-box span { color: var(--c-text); }
-
 .matchup-container {
     display: flex;
     flex-direction: row;
@@ -453,28 +399,11 @@ input[type=range]::-moz-range-thumb {
     display: flex;
     flex-direction: column;
     align-items: center;
+    justify-content: center;
     gap: var(--s3);
     padding: var(--s3);
     background: var(--c-bg);
-    border: 1px solid var(--c-line);
-}
-
-.team-header {
-    color: var(--c-text); /* JS sets faction color inline */
-    letter-spacing: 1px;
-}
-
-.matchup-center {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-}
-
-.vs-badge {
-    padding: 2px 10px;
-    color: var(--c-text);
-    border: 1px solid var(--c-line);
+    border: 1px solid var(--c-line)   /* JS sets the faction color */;
 }
 
 .map-select-box {
@@ -483,7 +412,8 @@ input[type=range]::-moz-range-thumb {
 
 .map-select-box h3 {
     color: var(--c-text);
-    margin-bottom: var(--s2);
+    margin-top: var(--s2);
+    letter-spacing: var(--track-wide);
 }
 
 /* One map preview with arrows */
@@ -494,21 +424,90 @@ input[type=range]::-moz-range-thumb {
     gap: var(--s3);
 }
 #map-preview {
-    width: 440px;
-    max-width: 80%;
+    width: 480px;
     height: auto;
     border: 1px solid var(--c-line);
 }
 #map-name {
     margin-top: var(--s2);
     color: var(--c-text);
-    letter-spacing: 1px;
+    letter-spacing: var(--track-wide);
 }
 .map-description {
     margin-top: var(--s2);
     color: var(--c-text);
     line-height: 1.4;
 }
+
+.map-row {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: var(--s3);
+}
+
+#map-preview {
+    width: 400px;
+    max-width: 80%;
+    height: auto;
+    border: 1px solid var(--c-line);
+}
+
+/* Neighboring maps, cut off and dimmed */
+.map-peek { display: flex; width: 90px; overflow: hidden; opacity: 0.3; cursor: pointer; }
+.map-peek:hover { opacity: 0.6; }
+.map-peek canvas {
+    flex: none;
+    width: 480px;
+    height: 270px;
+    border: 1px solid var(--c-line);
+}
+.map-peek.prev { justify-content: flex-end; }
+
+.map-description {
+    margin-top: var(--s2);
+    color: var(--c-text);
+    line-height: 1.4;
+}
+
+.compare-list {
+    display: grid;
+    grid-template-columns: 30px auto 30px;
+    align-items: center;
+    gap: var(--s1) var(--s3);
+    color: var(--c-text);
+    text-align: center;
+}
+
+.compare-val { padding: var(--s1) 0; }
+
+.control-tag { min-width: 60px; }
+.control-tag.you { background: var(--c-text); color: var(--c-bg); }
+
+/* Your record on this map: solid = beaten, outline = not yet, dashed = never played */
+.matchup-line {
+    align-self: center;
+    padding: var(--s2) var(--s4);
+    letter-spacing: var(--track-wide);
+    white-space: pre;
+    color: var(--c-text);
+    border: 1px solid var(--c-line);
+}
+.matchup-line.beaten { background: var(--c-text); color: var(--c-bg); }
+.matchup-line.new { border-style: dashed; }
+
+
+/* Menus and popups scale with the window, like the map does */
+.menu-setup-card,
+.logbook,
+.title-screen > *,
+.howto-card,
+#pause-modal,
+#settings-modal,
+#confirm-modal,
+#game-over-modal { zoom: var(--ui-scale, 1); }
+
+#profile-badges:empty { display: none; }
 
 /* Faction selector */
 .arcade-selector {
@@ -517,10 +516,7 @@ input[type=range]::-moz-range-thumb {
     justify-content: space-between;
     gap: var(--s1);
     width: 100%;
-    margin-top: 6px;
     padding: var(--s1);
-    background: var(--c-bg);
-    border: 1px solid var(--c-line);
 }
 
 .arcade-arrow-btn {
@@ -532,16 +528,43 @@ input[type=range]::-moz-range-thumb {
 }
 
 /* Mode button keeps one width for both labels, so MODE: and the buttons beside it never jump */
-#btn-toggle-gamemode {
-    width: calc(22ch + 24px);   /* "SPECTATOR (CPU VS CPU)" is the longest label */
-}
 
 .arcade-faction-name {
     flex: 1;
     color: var(--c-text);
-    letter-spacing: 1px;
+    letter-spacing: var(--track-wide);
     text-align: center;
 }
+
+/* How to Play opens on top of Options */
+#howto-modal { z-index: 450; }
+
+/* ================= TITLE SCREEN ================= */
+.title-screen {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    pointer-events: auto;
+    color: var(--c-text);
+}
+/* 54px = 6 x the base size, so the title stays on whole pixels. padding-left balances the last letter's spacing */
+.title-name { font-size: 54px; line-height: 1; letter-spacing: 9px; padding-left: 9px; margin-bottom: 18px; }
+.title-sub { letter-spacing: 3.5px; padding-left: 3.5px; margin-bottom: 45px; }
+.title-enter {
+    min-width: 162px;
+    padding: 12px 18px;
+    letter-spacing: 3.5px;
+    color: var(--c-text);
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+    cursor: pointer;
+}
+.title-enter:hover, .title-enter:focus-visible { background: var(--c-text); color: var(--c-bg); outline: none; }
+.title-ships { display: flex; gap: 27px; margin-top: 45px; }
+.version-label { position: absolute; bottom: 18px; }
 
 /* ================= DEV PANEL ================= */
 .dev-panel {
@@ -571,13 +594,6 @@ input[type=range]::-moz-range-thumb {
     line-height: 12px;
 }
 /* ================= RECORD, RESET, VERSION ================= */
-.record-card { width: 660px; }
-
-.record-rank {
-    color: var(--c-text);
-    letter-spacing: 1px;
-    margin-bottom: var(--s1);
-}
 
 .record-note {
     color: var(--c-text);
@@ -604,42 +620,20 @@ input[type=range]::-moz-range-thumb {
 
 .record-sub {
     color: var(--c-text);
-    letter-spacing: 2px;
-    margin: var(--s3) 0 var(--s2);
+    letter-spacing: var(--track-wide);
+    margin: var(--s3) 0;
 }
 
+/* Section titles use slashes, so only earned things are solid white */
+.logbook .record-sub::before { content: '//////// '; }
+.logbook .record-sub::after { content: ' ////////'; }
 
 .setting-reset { margin: var(--s3) 0 var(--s2); }
 .reset-msg { min-height: 1.4em; margin-top: var(--s1); color: var(--c-text); }
 
-
-.version-label {
-    margin-top: var(--s3);
-    color: var(--c-text);
-}
-
 /* ================= RANK BOX + POP-UPS ================= */
-.hud-rank {
-    display: flex;
-    align-items: center;
-    gap: var(--s2);
-    padding: 0 var(--s2);
-    height: 16px;
-    color: var(--c-text);
-    border: 1px solid var(--c-line);
-}
 
-#hud-rank-name { min-width: 14ch; }   /* "LIEUTENANT" is the longest rank, so the tab never resizes */
-#hud-rank-badges { min-width: 5ch; text-align: right; }
-
-.hud-pips { display: flex; gap: 2px; }
-.hud-pips i {
-    display: block;
-    width: 5px;
-    height: 5px;
-    border: 1px solid var(--c-line);
-}
-.hud-pips i.on { background: var(--c-text); }
+/* "LIEUTENANT" is the longest rank, so the tab never resizes */
 
 #toasts {
     position: fixed;
@@ -665,33 +659,9 @@ input[type=range]::-moz-range-thumb {
     transition: opacity 0.3s;
 }
 .toast.show { opacity: 1; }
-.toast-title { display: block; letter-spacing: 1px; }
+.toast-title { display: block; letter-spacing: var(--track-wide); }
 
 /* ================= FACTION CARDS (stats under the selector) ================= */
-.faction-info {
-    width: 100%;
-    display: flex;
-    flex-direction: column;
-    gap: var(--s1);
-}
-
-.faction-tagline {
-    margin-bottom: var(--s1);
-    color: var(--c-text);
-    text-align: center;
-    letter-spacing: 1px;
-}
-
-.stat-row {
-    display: grid;
-    grid-template-columns: 84px 1fr 60px;
-    align-items: center;
-    gap: var(--s2);
-    color: var(--c-text);
-    text-align: left;
-}
-
-.stat-val { text-align: right; white-space: nowrap; }
 
 .stat-bar {
     height: 7px;
@@ -715,16 +685,19 @@ input[type=range]::-moz-range-thumb {
 .ach-cat {
     display: flex;
     justify-content: space-between;
-    margin: var(--s3) 0 var(--s2);
-    padding-bottom: var(--s1);
+    margin: 27px 0 6px;
+    padding: 3px 0;
     color: var(--c-text);
-    letter-spacing: 1px;
+    letter-spacing: var(--track-wide);
     border-bottom: 1px solid var(--c-line);
 }
 
+.ach-cat:first-child { margin-top: 0; }
+.ach-cat span:first-child::before { content: '// '; }
+
 .ach-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: 1fr;
     gap: var(--s2);
 }
 
@@ -736,13 +709,14 @@ input[type=range]::-moz-range-thumb {
     padding: var(--s2);
     color: var(--c-text);
     background: var(--c-bg);
-    border: 1px solid var(--c-line);
+    border: 1px solid #555;
     line-height: 1.4;
 }
 
 .ach.complete {
     color: var(--c-bg);
     background: var(--c-text);
+    border-color: var(--c-text);
 }
 
 .ach.new {
@@ -757,7 +731,7 @@ input[type=range]::-moz-range-thumb {
     gap: var(--s2);
 }
 
-.ach-name { letter-spacing: 1px; }
+.ach-name { letter-spacing: var(--track-wide); }
 
 .ach-new {
     padding: 0 var(--s1);
@@ -789,7 +763,6 @@ input[type=range]::-moz-range-thumb {
 #game-over-modal {
     z-index: 250;
     width: 460px;
-    max-width: 94vw;
     padding: var(--s4);
 }
 
@@ -797,7 +770,7 @@ input[type=range]::-moz-range-thumb {
     margin-bottom: var(--s3);
     padding: var(--s3) var(--s2);
     line-height: 1.6;
-    letter-spacing: 2px;
+    letter-spacing: var(--track-wide);
 }
 
 /* Victory: solid block in the winner's color. Defeat: dashed outline, no fill. */
@@ -812,14 +785,14 @@ input[type=range]::-moz-range-thumb {
     border: 1px dashed var(--result-color, #ffffff);
 }
 
-#game-over-title { margin-bottom: var(--s1); letter-spacing: 3px; }
+#game-over-title { margin-bottom: var(--s1); letter-spacing: 2.5px; }
 
 .results-versus {
     display: flex;
     justify-content: center;
     gap: var(--s3);
     margin-bottom: var(--s2);
-    letter-spacing: 1px;
+    letter-spacing: var(--track-wide);
 }
 .results-vs { color: var(--c-text); }
 
@@ -843,7 +816,7 @@ input[type=range]::-moz-range-thumb {
 }
 .results-stats > span:nth-child(3n+2),
 .results-stats > span:nth-child(3n) { text-align: right; }
-.results-stats .head { letter-spacing: 1px; padding-bottom: var(--s1); border-bottom: 1px solid var(--c-line); }
+.results-stats .head { letter-spacing: var(--track-wide); padding-bottom: var(--s1); border-bottom: 1px solid var(--c-line); }
 
 .results-ach { margin-bottom: var(--s3); }
 .results-ach .record-sub { margin: 0 0 var(--s2); }
@@ -851,7 +824,7 @@ input[type=range]::-moz-range-thumb {
     display: flex;
     flex-direction: column;
     gap: var(--s1);
-    max-height: 28vh;
+    max-height: 200px;
     overflow-y: auto;
     text-align: left;
 }
@@ -878,28 +851,8 @@ input[type=range]::-moz-range-thumb {
 }
 
 /* ================= MAP PROGRESS ================= */
-.map-thumb { position: relative; }
 
 /* small tag in the corner of each map picture: matchups won out of 30 */
-.map-thumb-prog {
-    position: absolute;
-    top: var(--s1);
-    right: var(--s1);
-    padding: 0 var(--s1);
-    color: var(--c-text);
-    background: var(--c-bg);
-    border: 1px solid var(--c-line);
-}
-.map-thumb-prog.done {
-    color: var(--c-bg);
-    background: var(--c-text);
-}
-
-.map-progress {
-    margin-top: var(--s2);
-    color: var(--c-text);
-    line-height: 1.4;
-}
 
 /* ================= RESULTS: EXPERIENCE ================= */
 .results-xp { margin-bottom: var(--s3); }
@@ -921,67 +874,7 @@ input[type=range]::-moz-range-thumb {
     color: var(--c-text);
 }
 
-/* Stacked popups: only the bottom one dims the game (the others still block clicks) */
-body:has(#pause-modal:not(.hidden)) #settings-modal::before,
-body:has(#pause-modal:not(.hidden)) #confirm-modal::before,
-body:has(#pause-modal:not(.hidden)) #howto-modal {
-    background: transparent;
-}
-
-/* ================= MATCH SETUP: comparison, control tags, profile card ================= */
-.matchup-container .team-panel { flex: 1; justify-content: center; }
-.control-tag { min-width: 60px; }
-.control-tag.you { background: var(--c-text); color: var(--c-bg); }
-
-.compare-list {
-    display: grid;
-    grid-template-columns: 30px auto 30px;
-    align-items: center;
-    gap: var(--s1) var(--s3);
-    color: var(--c-text);
-    text-align: center;
-}
-.compare-val { padding: var(--s1) 0; }
-
-.profile-card {
-    position: fixed;
-    top: var(--s3);
-    left: var(--s3);
-    display: flex;
-    flex-direction: column;
-    gap: var(--s2);
-    min-width: 150px;
-    padding: var(--s3);
-    text-align: left;
-    color: var(--c-text);
-    background: var(--c-bg);
-    border: 1px solid var(--c-line);
-    cursor: pointer;
-}
-.profile-card:hover { background: var(--c-text); color: var(--c-bg); }
-.profile-card:hover span { color: inherit; }
-
-@media (max-width: 1140px) {
-    .profile-card { position: static; align-self: flex-start; }
-}
-
 /* ================= LOGBOOK (full page) ================= */
-#record-modal { background: #060912; }
-.logbook {
-    display: flex;
-    flex-direction: column;
-    gap: var(--s3);
-    width: min(1100px, 96vw);
-    height: 92vh;
-}
-.logbook-summary {
-    display: grid;
-    grid-template-columns: auto 180px auto 1fr;
-    align-items: center;
-    gap: var(--s4);
-    color: var(--c-text);
-}
-#record-totals { text-align: right; }
 .logbook-cols {
     flex: 1;
     min-height: 0;
@@ -997,36 +890,96 @@ body:has(#pause-modal:not(.hidden)) #howto-modal {
     border: 1px solid var(--c-line);
 }
 .logbook .record-badges { padding: 0 var(--s1); }
-.logbook .ach-grid { grid-template-columns: 1fr; }
-@media (max-width: 800px) {
-    .logbook { overflow-y: auto; }
-    .logbook-summary, .logbook-cols { grid-template-columns: 1fr; }
-    .logbook-cols, .logbook-col { flex: none; overflow: visible; }
+.logbook-summary {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: var(--s3);
+    margin: 0 var(--s3);
+    color: var(--c-text);
 }
-
-/* ---- How to play table ---- */
-.howto-table {
-    width: 100%;
-    margin: var(--s3) 0;
-    border-collapse: collapse;
+.rank-ladder {
+    display: grid;
+    grid-template-columns: 1fr repeat(3, 80px);
+    gap: 3px;
+    margin: var(--s3);
     text-align: left;
     color: var(--c-text);
 }
-.howto-table td { padding: var(--s2); border-bottom: 1px solid #333; }
-
-/* ---- Matchup line on match setup: solid = beaten, outline = not yet, dashed = never played ---- */
-.matchup-line {
-    align-self: center;
-    padding: var(--s2) var(--s4);
-    letter-spacing: 1px;
-    white-space: pre;
+.rank-ladder .step { position: relative; isolation: isolate; padding: 3px; text-align: center; border: 1px solid #444; background: var(--c-bg); }
+.rank-ladder .step.next { border-color: var(--c-text); }
+.rank-ladder .step i { position: absolute; top: 0; bottom: 0; left: 0; background: #fff; }
+.rank-ladder .step b { position: relative; color: #fff; mix-blend-mode: difference; }
+.record-stats {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 6px;
+    margin: 18px 9px;
+    text-align: left;
     color: var(--c-text);
+}
+.record-stats span:nth-child(odd)::after { content: ' -'; }
+
+/* Every menu page: one frame on a fixed 1280 x 720 layout, with the same top bar */
+.menu-setup-card,
+.logbook {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
+    width: 1262px;
+    height: 702px;
+    max-height: none;
+    padding: var(--s3);
+    overflow: hidden;
+    background: var(--c-bg);
     border: 1px solid var(--c-line);
 }
-.matchup-line.beaten { background: var(--c-text); color: var(--c-bg); }
-.matchup-line.new { border-style: dashed; }
+.top-bar {
+    display: grid;
+    grid-template-columns: 90px 1fr 90px;
+    align-items: center;
+    justify-items: center;
+}
+.top-bar > :first-child { justify-self: start; }
+.top-bar > :last-child { justify-self: end; }
+.rank-title {
+    display: flex;
+    justify-content: center;
+    gap: var(--s2);
+    min-width: 216px;
+    padding: 6px 18px;
+    letter-spacing: var(--track-wide);
+    color: var(--c-text);
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+}
+button.rank-title { cursor: pointer; }
+button.rank-title:hover { background: var(--c-text); color: var(--c-bg); }
+button.rank-title:hover span { color: inherit; }
+.setup-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 12px;
+    width: 780px;
+    margin: 0 auto;
+}
 
-/* ---- Warning word: blinks twice, then stays highlighted ---- */
+/* ================= IN-MATCH PROFILE CARD ================= */
+.hud-rank {
+    position: fixed;
+    top: 9px;
+    left: 9px;
+    z-index: 100;
+    padding: 3px 10px;
+    color: var(--c-text);
+    background: var(--c-bg);
+    border: 1px solid var(--c-line);
+}
+#hud-top-center.hidden ~ #hud-rank { display: none; }
+
+/* ================= WARNING WORD: blinks twice, then stays highlighted ================= */
 .warn-word {
     padding: 0 2px;
     background: var(--c-text);
@@ -1034,49 +987,3 @@ body:has(#pause-modal:not(.hidden)) #howto-modal {
     animation: warn-blink 0.45s steps(1) 2;
 }
 @keyframes warn-blink { 50% { background: var(--c-bg); color: var(--c-text); } }
-
-/* Rank pips are hidden until rank emblems exist */
-.hud-pips { display: none !important; }
-.record-stats { display: grid; grid-template-columns: 1fr auto; gap: 6px; margin: 18px 9px; text-align: left; color: var(--c-text); }
-
-.ach-cat { background: var(--c-text); color: var(--c-bg); border: none; padding: 3px 6px; margin: 27px 0 6px; }
-.ach-cat:first-child { margin-top: 0; }
-.ach:not(.complete) { border-color: #555; }
-
-
-#hud-rank { position: fixed; top: 9px; left: 9px; z-index: 100; height: auto; padding: 6px 9px; background: var(--c-bg); }
-#hud-top-center.hidden ~ #hud-rank { display: none; }
-#hud-rank-badges { display: none; }
-
-#pause-modal::before, #settings-modal::before, #confirm-modal::before, #game-over-modal::before { background: transparent; }
-#pause-modal, #settings-modal, #confirm-modal, #game-over-modal { box-shadow: 0 0 0 200vmax rgba(0,0,0,0.92); }
-body:has(#pause-modal:not(.hidden)) #settings-modal { box-shadow: none; }
-/* ================= LAYOUT PASS ================= */
-/* Every page: Back and tools top left, outside the boxes */
-.page-tools { position: fixed; top: 9px; left: 9px; display: flex; gap: var(--s2); pointer-events: auto; z-index: 5; }
-.profile-card { left: auto; right: 9px; }
-
-/* Match setup: fewer boxes */
-.matchup-container .team-panel { border: none; }
-.matchup-container .arcade-selector { border: none; }
-
-/* Neighbouring maps, cut off and dimmed */
-#map-preview { width: 400px; }
-.map-peek { display: flex; width: 90px; overflow: hidden; opacity: 0.3; cursor: pointer; }
-.map-peek:hover { opacity: 0.6; }
-.map-peek canvas { flex: none; width: 400px; height: 225px; border: 1px solid var(--c-line); }
-.map-peek.prev { justify-content: flex-end; }
-@media (max-width: 800px) { .map-peek { display: none; } }
-
-/* Logbook */
-.logbook { height: 90vh; margin-top: 18px; }
-.logbook-summary { grid-template-columns: auto 1fr auto; gap: var(--s3); margin: var(--s3) var(--s3) 0; }
-.logbook .record-sub { margin: var(--s3) 0; padding: 3px 6px; background: var(--c-text); color: var(--c-bg); }
-.logbook .record-sub span { color: inherit; }
-.record-stats span:nth-child(odd)::after { content: ' -'; }
-
-.rank-ladder { display: grid; grid-template-columns: 1fr repeat(3, 80px); gap: 3px; margin: var(--s3); text-align: left; color: var(--c-text); }
-.rank-ladder .step { position: relative; isolation: isolate; padding: 3px; text-align: center; border: 1px solid #444; background: var(--c-bg); }
-.rank-ladder .step.next { border-color: var(--c-text); }
-.rank-ladder .step i { position: absolute; top: 0; bottom: 0; left: 0; background: #fff; }
-.rank-ladder .step b { position: relative; color: #fff; mix-blend-mode: difference; }

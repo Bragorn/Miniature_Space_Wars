@@ -30,6 +30,7 @@ class App {
         this.registry = new MapRegistry();
         this.logger = new MatchLogger();
         this.hud = new HUD(window.gameManager);
+        this.title = new TitleScreen(this.canvas);
         window.gameManager.onGameOver = (winningTeam) => this.showGameOver(winningTeam);
         window.gameManager.onEvent = (type, team, details) => this.onGameEvent(type, team, details);
         this.initFactions();
@@ -104,9 +105,9 @@ class App {
             this.closePauseMenu();
             this.showMatchSetup();
         });
-        $('btn-pause-howto').addEventListener('click', () => this.openHowTo());
         $('btn-setup-settings').addEventListener('click', () => this.openSettings());
-        $('btn-setup-howto').addEventListener('click', () => this.openHowTo());
+        $('btn-options-howto').addEventListener('click', () => this.openHowTo());
+        $('btn-record-options').addEventListener('click', () => this.openSettings());
         $('btn-howto-close').addEventListener('click', () => this.closeHowTo());
         $('howto-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) this.closeHowTo(); });
         $('btn-profile').addEventListener('click', () => this.openRecord());
@@ -135,8 +136,8 @@ class App {
         if (e.key === 'Escape') {
             if (this.isOpen('confirm-modal')) { e.preventDefault(); this.answerConfirm(false); return; }
             if (this.isOpen('howto-modal')) { e.preventDefault(); this.closeHowTo(); return; }
-            if (this.isOpen('record-modal')) { e.preventDefault(); this.closeRecord(); return; }
             if (this.isOpen('settings-modal')) { e.preventDefault(); this.closeSettings(); return; }
+            if (this.isOpen('record-modal')) { e.preventDefault(); this.closeRecord(); return; }
         }
         if (e.key === '`') {
             if (cfg.DEV_TOOLS) this.hud.toggleDevPanel();
@@ -289,6 +290,7 @@ class App {
     renderRecord() {
         const rank = Progress.rank();
         const s = Progress.data.stats;
+        document.getElementById('record-rank-title').textContent = rank.name;
         document.getElementById('record-rank').textContent = `${rank.name}   XP ${rank.xp}`;
         document.getElementById('record-xp-fill').style.width = Math.round(rank.frac * 100) + '%';
         document.getElementById('record-next').textContent = rank.next
@@ -441,17 +443,20 @@ class App {
                 Progress.reset();
                 document.getElementById('reset-msg').textContent = 'Progress reset.';
                 this.updateRecordButton();
+                if (this.isOpen('record-modal')) this.renderRecord();
             });
         });
     }
 
     // ---------- how to play ----------
     openHowTo() {
+        document.getElementById('settings-modal').style.visibility = 'hidden';
         document.getElementById('howto-modal').classList.remove('hidden');
         document.getElementById('btn-howto-close').focus();
     }
 
     closeHowTo() {
+        document.getElementById('settings-modal').style.visibility = '';
         document.getElementById('howto-modal').classList.add('hidden');
         if (document.activeElement) document.activeElement.blur();
     }
@@ -729,13 +734,15 @@ class App {
         this.closeRecord();
         this.answerConfirm(false);
 
-        document.getElementById('menu-title').style.display = 'block';
+        document.getElementById('menu-title').style.display = 'flex';
+        this.title.start();
         document.getElementById('menu-match-setup').style.display = 'none';
     }
 
     // Match setup screen: pick factions, arena and mode
     showMatchSetup() {
         this.state = 'MATCH_SETUP';
+        this.title.stop();
         this.hideResults();
         window.gameManager.stop();
         this.clearScreen();
@@ -870,6 +877,7 @@ class App {
         const enemyFaction = this.factionsList[right ? this.p1FactionIndex : this.p2FactionIndex];
 
         this.state = 'GAME';
+        this.title.stop();
         this.clearScreen();
         this.hideResults();
         document.getElementById('menu-match-setup').style.display = 'none';

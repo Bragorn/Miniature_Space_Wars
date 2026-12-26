@@ -513,26 +513,9 @@ class Renderer {
 
         const dpr = Viewport.dpr;
         const size = Math.max(1, Math.round(dpr));
-        const count = Math.round((w / dpr) * (h / dpr) / 1e6 * STAR_DENSITY);
-
-        let a = STAR_SEED + mapId * 7919;   // each map gets its own sky
-        const rand = () => {
-            a = (a + 0x6D2B79F5) | 0;
-            let t = Math.imul(a ^ (a >>> 15), 1 | a);
-            t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-            return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-        };
-        const totalW = STAR_COLORS.reduce((sum, c) => sum + c.w, 0);
-
-        for (let i = 0; i < count; i++) {
-            let pick = rand() * totalW;
-            let col = STAR_COLORS[0];
-            for (const c of STAR_COLORS) {
-                if ((pick -= c.w) < 0) { col = c; break; }
-            }
-            const alpha = STAR_MIN_ALPHA + rand() * rand() * (STAR_MAX_ALPHA - STAR_MIN_ALPHA);
-            g.fillStyle = `rgba(${col.rgb[0]},${col.rgb[1]},${col.rgb[2]},${alpha})`;
-            g.fillRect(Math.floor(rand() * w), Math.floor(rand() * h), size, size);
+        for (const s of makeStars(w, h, dpr, STAR_SEED + mapId * 7919)) {   // each map gets its own sky
+            g.fillStyle = s.style;
+            g.fillRect(s.x, s.y, size, size);
         }
     }
 
