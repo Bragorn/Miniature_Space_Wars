@@ -283,12 +283,12 @@ input[type=range]::-moz-range-thumb {
     justify-content: center;
 }
 
-#howto-modal { background: rgba(0, 0, 0, 0.92); }
+#howto-modal { background: rgba(0, 0, 0, 0.92); z-index: 450; }   /* opens on top of Options */
 #record-modal { background: #060912; }
 
 .howto-card {
     width: 420px;
-    max-height: 684px;
+    max-height: 642px;
     overflow-y: auto;
     padding: var(--s4);
     text-align: center;
@@ -424,8 +424,8 @@ input[type=range]::-moz-range-thumb {
     gap: var(--s3);
 }
 #map-preview {
-    width: 480px;
-    height: auto;
+    width: 380px;
+    height: 214px;
     border: 1px solid var(--c-line);
 }
 #map-name {
@@ -439,35 +439,22 @@ input[type=range]::-moz-range-thumb {
     line-height: 1.4;
 }
 
-.map-row {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: var(--s3);
-}
+.setup-body .arcade-selector { max-width: 270px; }
+.setup-body .compare-list { gap: 9px 18px; }
+.setup-body .menu-btn { height: 33px; }
 
-#map-preview {
-    width: 400px;
-    max-width: 80%;
-    height: auto;
-    border: 1px solid var(--c-line);
+/* Previous and next maps, same size and dimmed */
+.map-peek {
+    flex: none;
+    opacity: 0.35;
+    cursor: pointer;
 }
-
-/* Neighboring maps, cut off and dimmed */
-.map-peek { display: flex; width: 90px; overflow: hidden; opacity: 0.3; cursor: pointer; }
 .map-peek:hover { opacity: 0.6; }
 .map-peek canvas {
-    flex: none;
-    width: 480px;
-    height: 270px;
+    display: block;
+    width: 380px;
+    height: 214px;
     border: 1px solid var(--c-line);
-}
-.map-peek.prev { justify-content: flex-end; }
-
-.map-description {
-    margin-top: var(--s2);
-    color: var(--c-text);
-    line-height: 1.4;
 }
 
 .compare-list {
@@ -481,20 +468,24 @@ input[type=range]::-moz-range-thumb {
 
 .compare-val { padding: var(--s1) 0; }
 
-.control-tag { min-width: 60px; }
-.control-tag.you { background: var(--c-text); color: var(--c-bg); }
+.control-tag {
+    min-width: 90px;
+    padding: 6px 18px;
+}
+.control-tag:not(.you) { color: #777; border-color: #444; }
+.control-tag.you::before { content: '> '; }
+.control-tag.you::after { content: ' <'; }
 
-/* Your record on this map: solid = beaten, outline = not yet, dashed = never played */
+/* Your record on this map: slashes = beaten, grey = never played */
 .matchup-line {
     align-self: center;
-    padding: var(--s2) var(--s4);
     letter-spacing: var(--track-wide);
     white-space: pre;
     color: var(--c-text);
-    border: 1px solid var(--c-line);
 }
-.matchup-line.beaten { background: var(--c-text); color: var(--c-bg); }
-.matchup-line.new { border-style: dashed; }
+.matchup-line.beaten::before { content: '////////   '; }
+.matchup-line.beaten::after { content: '   ////////'; }
+.matchup-line.new { color: #777; }
 
 
 /* Menus and popups scale with the window, like the map does */
@@ -535,9 +526,6 @@ input[type=range]::-moz-range-thumb {
     letter-spacing: var(--track-wide);
     text-align: center;
 }
-
-/* How to Play opens on top of Options */
-#howto-modal { z-index: 450; }
 
 /* ================= TITLE SCREEN ================= */
 .title-screen {
@@ -927,27 +915,24 @@ input[type=range]::-moz-range-thumb {
     flex-direction: column;
     gap: var(--s3);
     width: 1262px;
-    height: 702px;
+    height: 642px;
     max-height: none;
-    padding: var(--s3);
+    padding: 0;
     overflow: hidden;
-    background: var(--c-bg);
-    border: 1px solid var(--c-line);
+    background: none;
+    border: none;
 }
 .top-bar {
-    display: grid;
-    grid-template-columns: 90px 1fr 90px;
+    display: flex;
+    justify-content: space-between;
     align-items: center;
-    justify-items: center;
 }
-.top-bar > :first-child { justify-self: start; }
-.top-bar > :last-child { justify-self: end; }
+.top-bar > * { width: 216px; height: 30px; }
 .rank-title {
     display: flex;
+    align-items: center;
     justify-content: center;
     gap: var(--s2);
-    min-width: 216px;
-    padding: 6px 18px;
     letter-spacing: var(--track-wide);
     color: var(--c-text);
     background: var(--c-bg);
@@ -960,10 +945,9 @@ button.rank-title:hover span { color: inherit; }
     flex: 1;
     display: flex;
     flex-direction: column;
-    justify-content: center;
-    gap: 12px;
-    width: 780px;
-    margin: 0 auto;
+    justify-content: space-between;
+    padding-top: 18px;
+    width: 100%;
 }
 
 /* ================= IN-MATCH PROFILE CARD ================= */

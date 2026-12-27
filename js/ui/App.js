@@ -526,6 +526,9 @@ class App {
             const you = this.humanSide === n;
             tag.textContent = you ? 'YOU' : 'CPU';
             tag.classList.toggle('you', you);
+            const color = you ? FACTION_DATA[this.factionsList[n === 1 ? this.p1FactionIndex : this.p2FactionIndex]].color : '';
+            tag.style.color = color;
+            tag.style.borderColor = color;
         }
         document.getElementById('btn-setup-launch').textContent = this.humanSide === 0 ? 'WATCH MATCH' : 'LAUNCH MATCH';
     }

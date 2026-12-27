@@ -15,7 +15,7 @@ const Viewport = {
 
         const availH = Math.max(1, cssH - this.insetTop);
         this.scale = Math.min(cssW / cfg.WORLD_WIDTH, availH / cfg.WORLD_HEIGHT);
-        document.documentElement.style.setProperty('--ui-scale', this.scale);   // menus scale with the map
+        document.documentElement.style.setProperty('--ui-scale', Math.min(cssW / 1280, cssH / 660));   // menus are laid out 660px tall
         this.offsetX = (cssW - cfg.WORLD_WIDTH * this.scale) / 2;
         this.offsetY = this.insetTop + (availH - cfg.WORLD_HEIGHT * this.scale) / 2;
     },
