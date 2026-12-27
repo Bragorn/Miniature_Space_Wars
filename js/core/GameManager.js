@@ -299,12 +299,14 @@ class GameManager {
             this.accumulator += Math.min(deltaTime, 0.25) * this.gameSpeed;
 
             let steps = 0;
+            const started = performance.now();
             while (this.accumulator >= cfg.SIM_STEP && this.isRunning && steps < cfg.MAX_STEPS_PER_FRAME) {
                 this.step(cfg.SIM_STEP);
                 this.accumulator -= cfg.SIM_STEP;
                 steps++;
+                if (performance.now() - started > 12) break;   // out of time: draw the frame now
             }
-            if (steps >= cfg.MAX_STEPS_PER_FRAME) this.accumulator = 0;
+            if (this.accumulator >= cfg.SIM_STEP) this.accumulator = 0;
         }
 
         this.renderer.render(this, this.controls);

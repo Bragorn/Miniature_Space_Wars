@@ -422,10 +422,12 @@ input[type=range]::-moz-range-thumb {
     justify-content: center;
     align-items: center;
     gap: var(--s3);
+    width:  100%;
 }
 #map-preview {
-    width: 380px;
-    height: 214px;
+    flex: 1; 
+    min-width: 0; 
+    height: auto;
     border: 1px solid var(--c-line);
 }
 #map-name {
@@ -445,15 +447,16 @@ input[type=range]::-moz-range-thumb {
 
 /* Previous and next maps, same size and dimmed */
 .map-peek {
-    flex: none;
+    flex: 1; 
+    min-width: 0;
     opacity: 0.35;
     cursor: pointer;
 }
 .map-peek:hover { opacity: 0.6; }
 .map-peek canvas {
     display: block;
-    width: 380px;
-    height: 214px;
+    width: 100%; 
+    height: auto;
     border: 1px solid var(--c-line);
 }
 

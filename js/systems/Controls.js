@@ -18,7 +18,6 @@ class Controls {
     }
 
     reset() {
-        this.hoverPlanet = null;
         this.confirm = null;
         this.dragStartPlanet = null;
         this.isDragging = false;
@@ -172,18 +171,14 @@ class Controls {
             }
         }
 
-        // Hover: four corner brackets
+        // Hover: light up your planet
         const h = this.hoverPlanet;
-        if (h && h.owner === this.playerOwner && !this.isDragging) {
-            const d = h.radius + 7, len = 8;
-            ctx.lineWidth = 1.5;
+        if (h && h.owner === this.playerOwner && !this.isDragging && this.gameManager.planets.includes(h)) {
+            ctx.fillStyle = 'rgba(255,255,255,0.25)';
+            ctx.lineWidth = 3;
             ctx.beginPath();
-            for (const sx of [-1, 1]) for (const sy of [-1, 1]) {
-                const x = h.x + sx * d, y = h.y + sy * d;
-                ctx.moveTo(x - sx * len, y);
-                ctx.lineTo(x, y);
-                ctx.lineTo(x, y - sy * len);
-            }
+            ctx.arc(h.x, h.y, h.radius - 1.5, 0, Math.PI * 2);
+            ctx.fill();
             ctx.stroke();
         }
 
