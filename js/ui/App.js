@@ -1,11 +1,9 @@
 class App {
     // Faction comparison rows. low = a smaller number is better.
     static FACTION_STATS = [
-        { label: 'HITS TO DESTROY A SHIP',  get: f => Number((f.hp / f.laserDamage).toFixed(1)) },
-        { label: 'NEW SHIPS PER MINUTE',    get: f => Math.round(60 / (Planet.DEFAULT_TIER_STATS[1].spawnInterval * f.spawnIntervalMult)) },
-        { label: 'SHIPS TO CLAIM A PLANET', get: f => f.neutralCaptureCost, low: true },
-        { label: 'SHIPS TO UPGRADE',        get: f => Math.round(Planet.DEFAULT_TIER_STATS[1].upgradeCost * f.upgradeCostMult), low: true },
-        { label: 'PLANET HEALTH',           get: f => Math.max(1, Math.round(Planet.DEFAULT_TIER_STATS[1].maxHP * f.planetHpMult)) }
+        { label: 'HITS TO DESTROY',  get: f => Number((f.hp / f.laserDamage).toFixed(1)) },
+        { label: 'SHIPS PER MINUTE', get: f => Math.round(60 / (Planet.DEFAULT_TIER_STATS[1].spawnInterval * f.spawnIntervalMult)) },
+        { label: 'SHIPS TO CLAIM',   get: f => f.neutralCaptureCost, low: true }
     ];
 
     static MAP_PLANET_SCALE = 1.4;   // planets drawn a bit larger than true size so they read on the preview
@@ -31,6 +29,7 @@ class App {
         this.logger = new MatchLogger();
         this.hud = new HUD(window.gameManager);
         this.title = new TitleScreen(this.canvas);
+        this.demos = [1, 2].map(n => new PlanetDemo(document.getElementById(`p${n}-demo`)));
         window.gameManager.onGameOver = (winningTeam) => this.showGameOver(winningTeam);
         window.gameManager.onEvent = (type, team, details) => this.onGameEvent(type, team, details);
         this.initFactions();
@@ -90,8 +89,6 @@ class App {
         $('p2-control').addEventListener('click', () => this.setHumanSide(this.humanSide === 2 ? 0 : 2));
         $('map-prev').addEventListener('click', () => this.cycleMap(-1));
         $('map-next').addEventListener('click', () => this.cycleMap(1));
-        $('map-peek-prev').addEventListener('click', () => this.cycleMap(-1));
-        $('map-peek-next').addEventListener('click', () => this.cycleMap(1));
 
         // Pause menu (MENU button / Esc) and settings
         $('btn-esc-menu').addEventListener('click', () => this.openPauseMenu());
@@ -296,12 +293,23 @@ class App {
         document.getElementById('record-next').textContent = rank.next
             ? `${rank.next.at - rank.xp} XP TO ${rank.next.name}` : 'TOP RANK';
         const hours = s.secs / 3600, best = Progress.data.fastest;
+        const ids = Progress.factionIds();
+        const sum = list => list.reduce((a, b) => a + b, 0);
+        const top = score => ids.reduce((best, id) => score(id) > (best ? score(best) : 0) ? id : best, null);
+        const games = (f, e) => Progress.count('w', f, e) + Progress.count('l', f, e);
+        const fav = top(f => sum(ids.map(e => games(f, e))));
+        const rival = fav && top(e => games(fav, e));
+        const nemesis = top(e => sum(ids.map(f => Progress.count('l', f, e))));
+        const name = id => id ? FACTION_DATA[id].name : '-';
         document.getElementById('record-stats').innerHTML = [
             ['WINS', s.wins], ['LOSSES', Math.max(0, s.matches - s.wins)],
             ['SHIPS DESTROYED', s.kills], ['SHIPS LOST', s.lost],
             ['PLANETS CAPTURED', s.captures], ['UPGRADES', s.upgrades],
             ['BEST WIN STREAK', s.bestStreak], ['TIME PLAYED', hours.toFixed(1) + 'H'],
-            ['FASTEST WIN', best ? Math.floor(best / 60) + 'M ' + Math.floor(best % 60) + 'S' : '-']
+            ['FASTEST WIN', best ? Math.floor(best / 60) + 'M ' + Math.floor(best % 60) + 'S' : '-'],
+            ['FAVOURITE TEAM', name(fav)],
+            ['BIGGEST RIVAL', rival ? `${name(rival)}  ${Progress.count('w', fav, rival)}-${Progress.count('l', fav, rival)}` : '-'],
+            ['NEMESIS', name(nemesis)]
         ].map(([name, v]) => `<span>${name}</span><span>${v}</span>`).join('');
 
         const table = document.getElementById('record-grid');
@@ -524,7 +532,7 @@ class App {
         for (const n of [1, 2]) {
             const tag = document.getElementById(`p${n}-control`);
             const you = this.humanSide === n;
-            tag.textContent = you ? 'YOU' : 'CPU';
+            tag.textContent = you ? 'PLAYER' : 'CPU';
             tag.classList.toggle('you', you);
             const color = you ? FACTION_DATA[this.factionsList[n === 1 ? this.p1FactionIndex : this.p2FactionIndex]].color : '';
             tag.style.color = color;
@@ -541,6 +549,11 @@ class App {
             name.textContent = f.name.toUpperCase();
             name.style.color = f.color;
         }
+        [this.p1FactionIndex, this.p2FactionIndex].forEach((index, i) => {
+            const id = this.factionsList[index];
+            this.demos[i].setFaction(id);
+            document.getElementById(`p${i + 1}-blurb`).textContent = FACTION_BLURBS[id];
+        });
         this.renderComparison(f1, f2);
         this.updateControlTags();
     }
@@ -803,14 +816,10 @@ class App {
     }
 
     // Draws the selected map's real layout (same scaling as the match) in the two chosen faction colors
-    // The selected map, plus a dimmed cut-off look at the one on each side
+    // Draws the selected map's real layout in the two chosen faction colors
     drawMap() {
         this.updateMatchupLine();
-        const n = this.registry.getAllMaps().length;
-        const slot = this.selectedSlotNum;
-        this.drawMapOn(document.getElementById('map-preview'), slot);
-        this.drawMapOn(document.querySelector('#map-peek-prev canvas'), (slot - 2 + n) % n + 1);
-        this.drawMapOn(document.querySelector('#map-peek-next canvas'), slot % n + 1);
+        this.drawMapOn(document.getElementById('map-preview'), this.selectedSlotNum);
     }
 
     drawMapOn(canvas, slot) {
@@ -898,6 +907,10 @@ class App {
     loop(timestamp) {
         const deltaTime = (timestamp - this.lastTime) / 1000 || 0;
         this.lastTime = timestamp;
+
+        if (this.state === 'MATCH_SETUP') {
+            for (const demo of this.demos) demo.update(Math.min(deltaTime, 0.05));
+        }
 
         if (this.state === 'GAME') {
             const gm = window.gameManager;

@@ -300,7 +300,13 @@ class Renderer {
         for (const list of fleets.values()) {
             if (!links.has(list[0].color)) links.set(list[0].color, []);
             const pairs = links.get(list[0].color);
-            const rest = list.map(s => ({ s, d: Infinity, from: null }));
+            const taken = new Set();   // one linked ship per 4 x 4 px spot
+            const rest = list.filter(s => {
+                const spot = Math.round(s.x / 4) + ',' + Math.round(s.y / 4);
+                if (taken.has(spot)) return false;
+                taken.add(spot);
+                return true;
+            }).map(s => ({ s, d: Infinity, from: null }));
             let last = rest.pop().s;
             while (rest.length) {
                 let best = 0;

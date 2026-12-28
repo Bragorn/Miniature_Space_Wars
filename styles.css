@@ -124,7 +124,8 @@ html, body {
 }
 
 .hud-btn:hover {
-    border-color: var(--c-line-hi);
+    background: var(--c-text);
+    color: var(--c-bg);
 }
 
 .hud-btn.active {
@@ -388,19 +389,18 @@ input[type=range]::-moz-range-thumb {
 /* ---- Match setup ---- */
 .matchup-container {
     display: flex;
-    flex-direction: row;
     align-items: stretch;
-    justify-content: space-between;
-    gap: 12px;
+    gap: var(--s3);
+    width: 100%;
 }
 
 .team-panel {
-    flex: 1;
+    flex: none;
+    width: 330px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: var(--s3);
+    justify-content: space-evenly;
     padding: var(--s3);
     background: var(--c-bg);
     border: 1px solid var(--c-line)   /* JS sets the faction color */;
@@ -421,13 +421,11 @@ input[type=range]::-moz-range-thumb {
     display: flex;
     justify-content: center;
     align-items: center;
-    gap: var(--s3);
-    width:  100%;
+    gap: var(--s4);
 }
 #map-preview {
-    flex: 1; 
-    min-width: 0; 
-    height: auto;
+    width: 500px;
+    height: 281px;
     border: 1px solid var(--c-line);
 }
 #map-name {
@@ -441,35 +439,35 @@ input[type=range]::-moz-range-thumb {
     line-height: 1.4;
 }
 
-.setup-body .arcade-selector { max-width: 270px; }
-.setup-body .compare-list { gap: 9px 18px; }
+.setup-body .menu-actions { width: 500px; }
 .setup-body .menu-btn { height: 33px; }
 
-/* Previous and next maps, same size and dimmed */
-.map-peek {
-    flex: 1; 
+
+.setup-center {
+    flex: 1;
     min-width: 0;
-    opacity: 0.35;
-    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    text-align: center;
 }
-.map-peek:hover { opacity: 0.6; }
-.map-peek canvas {
-    display: block;
-    width: 100%; 
-    height: auto;
-    border: 1px solid var(--c-line);
-}
+.planet-demo { width: 140px; height: 140px; }
+.faction-blurb { min-height: 14px; color: var(--c-text); }
 
 .compare-list {
     display: grid;
-    grid-template-columns: 30px auto 30px;
+    grid-template-columns: 54px auto 54px;
     align-items: center;
-    gap: var(--s1) var(--s3);
+    justify-content: center;
+    gap: 9px 18px;
     color: var(--c-text);
     text-align: center;
 }
 
-.compare-val { padding: var(--s1) 0; }
+.compare-val {
+    font-size: 18px;
+}
 
 .control-tag {
     min-width: 90px;
@@ -508,9 +506,9 @@ input[type=range]::-moz-range-thumb {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: var(--s1);
+    gap: var(--s3);
     width: 100%;
-    padding: var(--s1);
+    max-width: 330px;
 }
 
 .arcade-arrow-btn {
@@ -525,9 +523,11 @@ input[type=range]::-moz-range-thumb {
 
 .arcade-faction-name {
     flex: 1;
+    font-size: 18px;
     color: var(--c-text);
     letter-spacing: var(--track-wide);
     text-align: center;
+    white-space: nowrap;
 }
 
 /* ================= TITLE SCREEN ================= */
@@ -947,10 +947,8 @@ button.rank-title:hover span { color: inherit; }
 .setup-body {
     flex: 1;
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    padding-top: 18px;
     width: 100%;
+    min-height: 0;
 }
 
 /* ================= IN-MATCH PROFILE CARD ================= */
