@@ -811,7 +811,6 @@ class App {
         const map = this.registry.getMap(this.selectedSlotNum);
         document.getElementById('map-name').textContent =
             `${this.selectedSlotNum}/${this.registry.getAllMaps().length}  ${map.name.toUpperCase()}`;
-        document.getElementById('map-description').textContent = map.description;
         this.drawMap();
     }
 

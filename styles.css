@@ -396,7 +396,7 @@ input[type=range]::-moz-range-thumb {
 
 .team-panel {
     flex: none;
-    width: 330px;
+    width: 280px;
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -424,14 +424,14 @@ input[type=range]::-moz-range-thumb {
     gap: var(--s4);
 }
 #map-preview {
-    width: 500px;
-    height: 281px;
+    width: 400px;
+    height: 225px;
     border: 1px solid var(--c-line);
 }
-#map-name {
-    margin-top: var(--s2);
-    color: var(--c-text);
-    letter-spacing: var(--track-wide);
+#map-name { 
+    width: 260px; 
+    letter-spacing: 
+    var(--track-wide);
 }
 .map-description {
     margin-top: var(--s2);
@@ -439,7 +439,7 @@ input[type=range]::-moz-range-thumb {
     line-height: 1.4;
 }
 
-.setup-body .menu-actions { width: 500px; }
+.setup-body .menu-actions { width: 400px; }
 .setup-body .menu-btn { height: 33px; }
 
 
@@ -949,6 +949,9 @@ button.rank-title:hover span { color: inherit; }
     display: flex;
     width: 100%;
     min-height: 0;
+    max-width: 1000px; 
+    max-height: 500px; 
+    margin: auto;
 }
 
 /* ================= IN-MATCH PROFILE CARD ================= */

@@ -209,25 +209,21 @@
                         <p id="p1-blurb" class="faction-blurb"></p>
                         <button id="p1-control" class="arcade-toggle-btn control-tag" title="Who controls this side"></button>
                     </div>
-                    <div class="setup-center">
+                                        <div class="setup-center">
                         <div id="compare-list" class="compare-list"></div>
+                        <canvas id="map-preview" width="640" height="360"></canvas>
                         <div id="matchup-line" class="matchup-line"></div>
-                        <div class="map-info">
+                        <div class="map-row">
+                            <button id="map-prev" class="arcade-arrow-btn">&lt;</button>
                             <h3 id="map-name"></h3>
-                            <div id="map-description" class="map-description"></div>
+                            <button id="map-next" class="arcade-arrow-btn">&gt;</button>
                         </div>
 
-                        <div class="map-row">
-                    <button id="map-prev" class="arcade-arrow-btn">&lt;</button>
-                    <canvas id="map-preview" width="640" height="360"></canvas>
-                    <button id="map-next" class="arcade-arrow-btn">&gt;</button>
-                </div>
-
-                <div class="menu-actions">
-                <button id="btn-export-data" class="menu-btn">DATA (0)</button>
-                <button id="btn-quick-match" class="menu-btn">RANDOM MATCH</button>
-                <button id="btn-setup-launch" class="menu-btn btn-primary">LAUNCH MATCH</button>
-            </div>
+                        <div class="menu-actions">
+                            <button id="btn-export-data" class="menu-btn">DATA (0)</button>
+                            <button id="btn-quick-match" class="menu-btn">RANDOM MATCH</button>
+                            <button id="btn-setup-launch" class="menu-btn btn-primary">LAUNCH MATCH</button>
+                        </div>
                     </div>
                     <div class="team-panel team-away">
                         <div class="arcade-selector">
