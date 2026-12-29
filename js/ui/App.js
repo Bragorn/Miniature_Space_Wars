@@ -28,6 +28,7 @@ class App {
         this.registry = new MapRegistry();
         this.logger = new MatchLogger();
         this.hud = new HUD(window.gameManager);
+        this.reveal = new ResultsReveal();
         this.title = new TitleScreen(this.canvas);
         this.demos = [1, 2].map(n => new PlanetDemo(document.getElementById(`p${n}-demo`)));
         window.gameManager.onGameOver = (winningTeam) => this.showGameOver(winningTeam);
@@ -593,6 +594,7 @@ class App {
     }
 
     hideResults() {
+        this.reveal.finish();
         document.getElementById('game-over-modal').classList.add('hidden');
         document.getElementById('hud-top-center').inert = false;
     }
@@ -661,8 +663,10 @@ class App {
         // Matches against the CPU count toward rank and achievements. Spectator games do not.
         const lines = [];
         let earned = [];
+        let xp = null;   // XP before and after, for the bar animation
         $('results-xp').classList.add('hidden');
         if (!spectator) {
+            const xpBefore = Progress.rank().xp;
             const res = Progress.record(gm.factionMap[1], gm.factionMap[2], gm.mapId, won, gm.simTime, {
                 flawless: won && !this.matchFlags.lostPlanet,
                 comeback: won && this.matchFlags.comeback,
@@ -675,6 +679,7 @@ class App {
             else if (res.newStar) lines.push('NEW MATCHUP BEATEN: ' + Progress.stars() + '/' + Progress.TOTAL);
             this.hud.refreshRank();
             this.renderXp(res);
+            xp = { from: xpBefore, to: res.rank.xp };
         }
 
         const list = $('results-ach-list');
@@ -705,6 +710,7 @@ class App {
         $('hud-top-center').inert = true;   // lock the HUD behind the results
         if (document.activeElement) document.activeElement.blur();
         $('game-over-modal').classList.remove('hidden');
+        this.reveal.start(xp);
     }
 
     // XP breakdown, current rank and the bar toward the next step
@@ -728,7 +734,6 @@ class App {
         $('results-rank-next').textContent = r.next ? (r.next.at - r.xp) + ' XP TO ' + r.next.name : 'TOP RANK';
         $('results-xp-fill').style.width = Math.round(r.frac * 100) + '%';
         $('results-xp').classList.remove('hidden');
-        if (res.rankUp) AudioManager.play('rank_up');
     }
 
     clearScreen() {

@@ -835,6 +835,13 @@ input[type=range]::-moz-range-thumb {
     white-space: pre-line;
 }
 
+/* Results sequence */
+.blink { animation: warn-blink 0.4s steps(1) 4; }
+#results-banner h1.blink { animation-name: blink-out; }
+@keyframes blink-out { 50% { visibility: hidden; } }
+.pop { animation: pop-in 0.25s ease-out; }
+@keyframes pop-in { from { transform: scale(0.85); opacity: 0; } }
+
 .results-actions {
     display: flex;
     flex-direction: column;

@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Space Wars</title>
+    <title>Micro Fleet - Space Wars</title>
 
     <link rel="stylesheet" href="styles.css">
 </head>
@@ -172,6 +172,7 @@
         </div>
         <p id="game-over-extra" class="hidden"></p>
         <div class="results-actions">
+            <button id="btn-results-skip" class="menu-btn">SKIP</button>
             <button id="btn-results-rematch" class="menu-btn btn-primary">REMATCH</button>
             <button id="btn-new-match" class="menu-btn">NEW MATCH</button>
             <button id="btn-results-menu" class="menu-btn">MAIN MENU</button>
@@ -180,8 +181,8 @@
 
     <div id="ui-overlay">
         <div id="menu-title" class="title-screen">
-            <h1 class="title-name">SPACE WARS</h1>
-            <p class="title-sub">SPACE BATTLE RTS</p>
+            <h1 class="title-name">MICRO FLEET</h1>
+            <p class="title-sub">SPACE WARS</p>
             <button id="btn-title-enter" class="title-enter">ENTER</button>
             <div id="title-ships" class="title-ships" aria-hidden="true"></div>
             <p id="version-label" class="version-label"></p>
@@ -272,6 +273,7 @@
     <script src="js/ui/HUD.js"></script>
     <script src="js/ui/TitleScreen.js"></script>
     <script src="js/ui/PlanetDemo.js"></script>
+    <script src="js/ui/ResultsReveal.js"></script>
 
     <!-- start-up (must be last) -->
     <script src="js/main.js"></script>
