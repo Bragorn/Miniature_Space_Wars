@@ -65,6 +65,8 @@ class ResultsReveal {
             for (const el of achievements) {
                 this.show(el);
                 el.classList.add('pop');
+                const list = el.parentElement;   // keep the newest one in view
+                list.scrollTop = el.offsetTop + el.offsetHeight - list.clientHeight;
                 AudioManager.play('achievement');
                 await wait(350);
             }
@@ -91,12 +93,12 @@ class ResultsReveal {
         this.show(el);
         for (let i = 1; i <= full.length; i++) {
             el.textContent = full.slice(0, i);
-            await wait(14);
+            await wait(30);
         }
         el.innerHTML = this.saved.get(el);
     }
 
-    // Counts up from 0. Bigger numbers take a little longer, never more than 0.9 seconds.
+    // Counts up from 0. Bigger numbers take a little longer, never more than 1.4 seconds.
     async roll(el, wait) {
         const full = el.textContent;
         const prefix = full.startsWith('+') ? '+' : '';
@@ -104,7 +106,7 @@ class ResultsReveal {
         this.saved.set(el, full);
         this.show(el);
         if (!value) return;
-        const ms = Math.min(900, 250 + 200 * Math.log10(value));
+        const ms = Math.min(1400, 500 + 300 * Math.log10(value));
         const started = performance.now();
         let t = 0;
         while (t < 1) {
@@ -133,13 +135,24 @@ class ResultsReveal {
             fill.style.width = (up ? Math.min(1, (v - cur.at) / (up.at - cur.at)) * 100 : 100) + '%';
         };
 
+        // types a rank name out (the final text is already saved above, so SKIP still works)
+        const spell = async (text) => {
+            for (let i = 1; i <= text.length; i++) {
+                name.textContent = text.slice(0, i);
+                await wait(60);
+            }
+        };
+
         let level = levelAt(xp.from), value = xp.from;
-        paint(value, level);
+        name.textContent = '\u00a0';
+        next.textContent = '';
         this.show(rankLine);
+        await spell(table[level].name);
+        paint(value, level);
         this.show(bar);
         await wait(500);
 
-        const speed = (xp.to - xp.from) / Math.min(2000, 900 + (xp.to - xp.from) * 4);   // XP per ms
+        const speed = (xp.to - xp.from) / Math.min(3000, 1500 + (xp.to - xp.from) * 6);   // XP per ms
         let last = performance.now();
         while (value < xp.to) {
             await wait(16);
@@ -153,8 +166,8 @@ class ResultsReveal {
                 bar.classList.add('blink');
                 AudioManager.play('rank_up');
                 level++;
-                name.textContent = table[level].name;
                 next.textContent = 'NEW RANK UNLOCKED';
+                await spell(table[level].name);
                 rankLine.classList.add('blink');
                 await wait(1400);
                 bar.classList.remove('blink');

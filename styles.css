@@ -755,7 +755,14 @@ input[type=range]::-moz-range-thumb {
     z-index: 250;
     width: 460px;
     padding: var(--s4);
+    display: flex;
+    flex-direction: column;
+    max-height: 642px;   /* never taller than the window: the achievement list scrolls instead */
 }
+
+#game-over-modal > * { flex-shrink: 0; }
+#game-over-modal > .results-ach { display: flex; flex-direction: column; flex-shrink: 1; min-height: 0; }
+#game-over-title.big { font-size: 54px; line-height: 1; letter-spacing: 9px; padding-left: 9px; }
 
 .results-banner {
     margin-bottom: var(--s3);
@@ -812,14 +819,17 @@ input[type=range]::-moz-range-thumb {
 .results-ach { margin-bottom: var(--s3); }
 .results-ach .record-sub { margin: 0 0 var(--s2); }
 .results-ach-list {
+    position: relative;
     display: flex;
     flex-direction: column;
     gap: var(--s1);
-    max-height: 200px;
+    min-height: 45px;
+    max-height: 160px;
     overflow-y: auto;
     text-align: left;
 }
 .results-ach-item {
+    flex-shrink: 0;
     padding: var(--s1) var(--s2);
     color: var(--c-bg);
     background: var(--c-text);
@@ -844,7 +854,6 @@ input[type=range]::-moz-range-thumb {
 
 .results-actions {
     display: flex;
-    flex-direction: column;
     gap: var(--s2);
 }
 

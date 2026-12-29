@@ -55,7 +55,6 @@ class App {
         $('btn-setup-launch').addEventListener('click', () => this.launchSelectedMap());
         $('btn-quick-match').addEventListener('click', () => this.quickMatch());
         $('btn-new-match').addEventListener('click', () => this.showMatchSetup());
-        $('btn-results-menu').addEventListener('click', () => this.showTitleScreen());
         $('btn-results-rematch').addEventListener('click', () => this.launchSelectedMap());
 
         window.addEventListener('keydown', (e) => this.onKeyDown(e));
@@ -613,6 +612,7 @@ class App {
 
         // Banner: victory is a solid block in the winner's color, defeat is a dashed outline in the enemy's color
         const banner = $('results-banner');
+        $('game-over-title').classList.toggle('big', !spectator);
         banner.classList.remove('victory', 'defeat');
         banner.classList.add(spectator || won ? 'victory' : 'defeat');
         banner.style.setProperty('--result-color', winner.color);
@@ -684,8 +684,7 @@ class App {
 
         const list = $('results-ach-list');
         list.innerHTML = '';
-        const MAX_SHOWN = 6;
-        for (const b of earned.slice(0, MAX_SHOWN)) {
+        for (const b of earned) {
             const item = document.createElement('div');
             item.className = 'results-ach-item';
             const n = document.createElement('span');
@@ -695,12 +694,7 @@ class App {
             item.append(n, d);
             list.appendChild(item);
         }
-        if (earned.length > MAX_SHOWN) {
-            const more = document.createElement('div');
-            more.className = 'results-ach-more';
-            more.textContent = `+${earned.length - MAX_SHOWN} MORE (SEE LOGBOOK)`;
-            list.appendChild(more);
-        }
+        list.scrollTop = 0;
         $('results-ach').classList.toggle('hidden', earned.length === 0);
 
         const extra = $('game-over-extra');
