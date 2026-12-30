@@ -2,8 +2,8 @@
 // To add a setting: add its default here and a row with data-setting="name" in the settings popup in index.html.
 const Settings = {
     KEY: 'osw_settings_v1',
-    DEFAULTS: { master: 0.8, sfx: 1.0, ui: 1.0 },
-    values: { master: 0.8, sfx: 1.0, ui: 1.0 },
+    DEFAULTS: { master: 1.0, sfx: 1.0, ui: 1.0 },
+    values: { master: 1.0, sfx: 1.0, ui: 1.0 },
     PREVIEW: { master: 'ui_click', sfx: 'laser', ui: 'ui_click' },   // sound played when a slider is released
 
     load() {

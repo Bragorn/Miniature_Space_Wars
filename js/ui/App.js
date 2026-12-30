@@ -546,7 +546,7 @@ class App {
         const f2 = FACTION_DATA[this.factionsList[this.p2FactionIndex]];
         for (const [n, f] of [[1, f1], [2, f2]]) {
             const name = document.getElementById(`p${n}-faction-display`);
-            name.textContent = f.name.toUpperCase();
+            name.textContent = f.name.toUpperCase().replace(' ', '\n');   // two words, two lines
             name.style.color = f.color;
         }
         [this.p1FactionIndex, this.p2FactionIndex].forEach((index, i) => {

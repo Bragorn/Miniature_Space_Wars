@@ -93,6 +93,7 @@ class ResultsReveal {
         this.show(el);
         for (let i = 1; i <= full.length; i++) {
             el.textContent = full.slice(0, i);
+            if (full[i - 1] !== ' ') AudioManager.play('type_tick');
             await wait(30);
         }
         el.innerHTML = this.saved.get(el);
@@ -108,11 +109,13 @@ class ResultsReveal {
         if (!value) return;
         const ms = Math.min(1400, 500 + 300 * Math.log10(value));
         const started = performance.now();
-        let t = 0;
+        let t = 0, last = 0;
         while (t < 1) {
             t = Math.min(1, (performance.now() - started) / ms);
-            el.textContent = prefix + Math.round(value * t);
-            AudioManager.play('xp_tick');
+            const shown = Math.round(value * t);
+            el.textContent = prefix + shown;
+            if (shown !== last) AudioManager.play('xp_tick');   // only when the number moves
+            last = shown;
             await wait(30);
         }
     }

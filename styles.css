@@ -502,13 +502,18 @@ input[type=range]::-moz-range-thumb {
 #profile-badges:empty { display: none; }
 
 /* Faction selector */
-.arcade-selector {
+.arcade-faction-name {
+    flex: 1;
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: var(--s3);
-    width: 100%;
-    max-width: 330px;
+    justify-content: center;
+    height: 48px;          /* replaces min-height: 44px */
+    line-height: 22px;     /* new */
+    font-size: 18px;
+    color: var(--c-text);
+    letter-spacing: var(--track-wide);
+    text-align: center;
+    white-space: pre-line;
 }
 
 .arcade-arrow-btn {
@@ -519,15 +524,13 @@ input[type=range]::-moz-range-thumb {
     padding: 3px 10px;
 }
 
-/* Mode button keeps one width for both labels, so MODE: and the buttons beside it never jump */
-
-.arcade-faction-name {
-    flex: 1;
-    font-size: 18px;
-    color: var(--c-text);
-    letter-spacing: var(--track-wide);
-    text-align: center;
-    white-space: nowrap;
+.arcade-selector {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s1);
+    width: 100%;
+    max-width: 330px;
 }
 
 /* ================= TITLE SCREEN ================= */
