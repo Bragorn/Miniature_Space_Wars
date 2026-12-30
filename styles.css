@@ -442,7 +442,6 @@ input[type=range]::-moz-range-thumb {
 .setup-body .menu-actions { width: 400px; }
 .setup-body .menu-btn { height: 33px; }
 
-
 .setup-center {
     flex: 1;
     min-width: 0;
@@ -457,10 +456,10 @@ input[type=range]::-moz-range-thumb {
 
 .compare-list {
     display: grid;
-    grid-template-columns: 54px auto 54px;
+    grid-template-columns: 30px 1fr 30px;
+    width: 100%;
     align-items: center;
-    justify-content: center;
-    gap: 9px 18px;
+    gap: 9px 6px;
     color: var(--c-text);
     text-align: center;
 }
@@ -468,6 +467,10 @@ input[type=range]::-moz-range-thumb {
 .compare-val {
     font-size: 18px;
 }
+
+.compare-label { display: flex; align-items: center; gap: 9px; white-space: nowrap; }
+.compare-label::before,
+.compare-label::after { content: ''; flex: 1; border-top: 1px dashed #555; }
 
 .control-tag {
     min-width: 90px;
@@ -487,7 +490,6 @@ input[type=range]::-moz-range-thumb {
 .matchup-line.beaten::before { content: '////////   '; }
 .matchup-line.beaten::after { content: '   ////////'; }
 .matchup-line.new { color: #777; }
-
 
 /* Menus and popups scale with the window, like the map does */
 .menu-setup-card,
@@ -908,27 +910,18 @@ input[type=range]::-moz-range-thumb {
     margin: 0 var(--s3);
     color: var(--c-text);
 }
-.rank-ladder {
-    display: grid;
-    grid-template-columns: 1fr repeat(3, 80px);
-    gap: 3px;
-    margin: var(--s3);
-    text-align: left;
-    color: var(--c-text);
-}
+.rank-ladder { display: grid; grid-template-columns: 1fr repeat(3, 80px); gap: 3px; margin: var(--s3); align-items: center; text-align: left; color: var(--c-text); }
+.rank-ladder .rank-name { display: flex; align-items: center; gap: 9px; padding-right: 6px; }
+.rank-ladder .rank-name::after { content: ''; flex: 1; border-top: 1px dashed #555; }
+
 .rank-ladder .step { position: relative; isolation: isolate; padding: 3px; text-align: center; border: 1px solid #444; background: var(--c-bg); }
 .rank-ladder .step.next { border-color: var(--c-text); }
 .rank-ladder .step i { position: absolute; top: 0; bottom: 0; left: 0; background: #fff; }
 .rank-ladder .step b { position: relative; color: #fff; mix-blend-mode: difference; }
-.record-stats {
-    display: grid;
-    grid-template-columns: 1fr auto;
-    gap: 6px;
-    margin: 18px 9px;
-    text-align: left;
-    color: var(--c-text);
-}
-.record-stats span:nth-child(odd)::after { content: ' -'; }
+
+.record-stats { margin: 18px 9px; color: var(--c-text); }
+.record-stats div { display: flex; align-items: center; gap: 9px; margin: 6px 0; }
+.record-stats i { flex: 1; border-top: 1px dashed #555; }
 
 /* Every menu page: one frame on a fixed 1280 x 720 layout, with the same top bar */
 .menu-setup-card,

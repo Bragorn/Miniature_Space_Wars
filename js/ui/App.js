@@ -1,9 +1,9 @@
 class App {
     // Faction comparison rows. low = a smaller number is better.
     static FACTION_STATS = [
-        { label: 'HITS TO DESTROY',  get: f => Number((f.hp / f.laserDamage).toFixed(1)) },
+        { label: 'SHIP HEALTH',  get: f => Number((f.hp / f.laserDamage).toFixed(1)) },
         { label: 'SHIPS PER MINUTE', get: f => Math.round(60 / (Planet.DEFAULT_TIER_STATS[1].spawnInterval * f.spawnIntervalMult)) },
-        { label: 'SHIPS TO CLAIM',   get: f => f.neutralCaptureCost, low: true }
+        { label: 'CAPTURE COST',   get: f => f.neutralCaptureCost, low: true }
     ];
 
     static MAP_PLANET_SCALE = 1.4;   // planets drawn a bit larger than true size so they read on the preview
@@ -310,21 +310,22 @@ class App {
             ['FAVOURITE TEAM', name(fav)],
             ['BIGGEST RIVAL', rival ? `${name(rival)}  ${Progress.count('w', fav, rival)}-${Progress.count('l', fav, rival)}` : '-'],
             ['NEMESIS', name(nemesis)]
-        ].map(([name, v]) => `<span>${name}</span><span>${v}</span>`).join('');
+        ].map(([name, v]) => `<div><span>${name}</span><i></i><span>${v}</span></div>`).join('');
 
         const table = document.getElementById('record-grid');
         table.innerHTML = '';
+        // Down the side: the team you played AS. Across the top: who you played VS.
         const head = table.insertRow();
         head.insertCell();
         for (const e of Progress.factionIds()) {
             const c = head.insertCell();
-            c.textContent = Progress.SHORT[e];
+            c.textContent = 'VS ' + Progress.SHORT[e];
             c.style.color = FACTION_DATA[e].color;
         }
         for (const row of Progress.grid()) {
             const tr = table.insertRow();
             const h = tr.insertCell();
-            h.textContent = Progress.SHORT[row.faction];
+            h.textContent = 'AS ' + Progress.SHORT[row.faction];
             h.style.color = FACTION_DATA[row.faction].color;
             for (const cell of row.cells) {
                 const td = tr.insertCell();
@@ -339,6 +340,7 @@ class App {
         for (let r = 0; r < Progress.RANKS.length; r++) {
             const name = document.createElement('span');
             name.textContent = Progress.RANKS[r].name;
+            name.className = 'rank-name';
             ladder.appendChild(name);
             for (const st of steps.filter(x => x.rankIndex === r)) {
                 const next = st.index === rank.level + 1;
@@ -558,7 +560,7 @@ class App {
         this.updateControlTags();
     }
 
-    // One list, each stat named once. The better number gets a solid block in its faction color.
+    // One list, each stat named once. 
     renderComparison(f1, f2) {
         const box = document.getElementById('compare-list');
         box.innerHTML = '';
@@ -575,6 +577,7 @@ class App {
             };
             const label = document.createElement('span');
             label.textContent = stat.label;
+            label.className = 'compare-label';
             box.append(cell(v1, f1, v2), label, cell(v2, f2, v1));
         }
     }
