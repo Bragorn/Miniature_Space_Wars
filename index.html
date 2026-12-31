@@ -61,19 +61,48 @@
     <!-- How to play: opens by itself the first time the match setup screen is shown -->
     <div id="howto-modal" class="hidden">
         <div class="howto-card">
+            <div id="howto-basics">
             <h2 class="modal-title">HOW TO PLAY</h2>
-            <p class="howto-goal">Take every enemy planet and destroy their ships.</p>
+            <p class="howto-goal">Capture planets, grow your fleet and eliminate the enemy.</p>
             <table class="howto-table">
-                <tr><td>Send ships</td><td><span class="howto-key">DRAG</span> planet to planet</td></tr>
-                <tr><td>Send half</td><td><span class="howto-key">Q</span> + <span class="howto-key">DRAG</span></td></tr>
-                <tr><td>Supply line</td><td><span class="howto-key">W</span> + <span class="howto-key">DRAG</span></td></tr>
-                <tr><td>Remove line</td><td><span class="howto-key">CLICK</span> the line</td></tr>
-                <tr><td>Upgrade planet</td><td><span class="howto-key">DOUBLE-CLICK</span></td></tr>
+                <tr><td>Send ships</td><td>DRAG planet to planet</td></tr>
+                <tr><td>Send half</td><td><span class="howto-key">Q</span> + DRAG</td></tr>
+                <tr><td>Supply line</td><td><span class="howto-key">W</span> + DRAG</td></tr>
+                <tr><td>Remove line</td><td>CLICK the line</td></tr>
+                <tr><td>Upgrade planet</td><td>DOUBLE-CLICK</td></tr>
                 <tr><td>Pause / Play</td><td><span class="howto-key">SPACE</span></td></tr>
                 <tr><td>Speed</td><td><span class="howto-key">1</span> <span class="howto-key">2</span> <span class="howto-key">3</span></td></tr>
                 <tr><td>Menu</td><td><span class="howto-key">ESC</span></td></tr>
             </table>
-            <p class="howto-note">You can give orders while paused.</p>
+            </div>
+            <div id="howto-info" class="hidden">
+                <h2 class="modal-title">MORE INFO</h2>
+                <h3 class="howto-head">PLANETS</h3>
+                <p class="howto-line">Planets launch ships and can be upgraded to level 3.</p>
+                <p class="howto-line">Higher levels launch ships faster and have more HP.</p>
+                <p class="howto-line">Send ships to claim neutral planets or attack enemy ones.</p>
+                <p class="howto-line">Damaged planets slowly heal.</p>
+                <h3 class="howto-head">SHIPS</h3>
+                <p class="howto-line">Ships orbit their planet until given an order.</p>
+                <p class="howto-line">Each ship counts as 1 when it lands, and is used up.</p>
+                <h3 class="howto-head">COMBAT</h3>
+                <p class="howto-line">Ships fire automatically at enemies in range, and lasers never miss.</p>
+                <p class="howto-line">Each ship landing on an enemy planet does 1 damage.</p>
+                <p class="howto-line">A captured planet resets to level 1.</p>
+                <h3 class="howto-head">FACTIONS</h3>
+                <p class="howto-line">Remnant Corps: well-rounded, with no big weakness.</p>
+                <p class="howto-line">Mountainborn: the toughest ships, but the slowest to build.</p>
+                <p class="howto-line">Vespid Swarm: fragile ships in huge numbers.</p>
+                <p class="howto-line">Protocol Zero: tougher than average, with steady production.</p>
+                <p class="howto-line">Static Syndicate: heavy scavenged ships, slightly slow to build.</p>
+                <p class="howto-line">Violet Crown: fortress planets and a fast-growing army of lighter ships.</p>
+                <h3 class="howto-head">TIPS</h3>
+                <p class="howto-line">Grab nearby neutral planets early.</p>
+                <p class="howto-line">Upgrade your safe back planets.</p>
+                <p class="howto-line">You can pause to think and give orders.</p>
+                <p class="howto-line">Supply lines are handy, but can leave a planet undefended.</p>
+            </div>
+            <button id="btn-howto-more" class="menu-btn">MORE INFO</button>
             <button id="btn-howto-close" class="menu-btn btn-primary">GOT IT</button>
         </div>
     </div>

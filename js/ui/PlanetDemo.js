@@ -1,11 +1,11 @@
 // Write your own line for each faction here (aim for under 30 characters). Empty = a blank space.
 const FACTION_BLURBS = {
-    REMNANTS: '',
-    MOUNTAINBORN: '',
-    VESPID: '',
-    PROTOCOL: '',
-    STATIC: '',
-    CROWN: ''
+    REMNANTS: 'We are the true galactic authority.',
+    MOUNTAINBORN: 'Puny vermin. All of you!',
+    VESPID: '*Untranslated buzzing*',
+    PROTOCOL: 'Your defeat is already calculated.',
+    STATIC: 'Nice tech, we\'ll be taking that.',
+    CROWN: 'Who let the peasants have spaceships?'
 };
 
 // The little planet on each side of match setup. It is the game's own planet, ships and drawing,

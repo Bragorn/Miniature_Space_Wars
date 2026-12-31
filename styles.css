@@ -324,6 +324,10 @@ input[type=range]::-moz-range-thumb {
 
 .howto-table td { padding: var(--s2); border-bottom: 1px solid #333; }
 
+.howto-card.wide { width: 600px; }
+.howto-head { margin: var(--s3) 0 var(--s2); color: var(--c-text); letter-spacing: var(--track-wide); }
+.howto-line { color: var(--c-text); line-height: 1.6; text-align: left; }
+
 .howto-card .menu-btn {
     margin-top: var(--s2);
 }
@@ -452,7 +456,7 @@ input[type=range]::-moz-range-thumb {
     text-align: center;
 }
 .planet-demo { width: 140px; height: 140px; }
-.faction-blurb { min-height: 14px; color: var(--c-text); }
+.faction-blurb { min-height: 28px; line-height: 14px; color: var(--c-text); }
 
 .compare-list {
     display: grid;
