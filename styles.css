@@ -610,6 +610,8 @@ input[type=range]::-moz-range-thumb {
     color: var(--c-text);
 }
 
+.record-grid .axis { width: 36px; }
+
 .record-grid .rc { border: 1px solid var(--c-line); }
 .record-grid .rc.win { background: var(--c-text); color: var(--c-bg); }
 .record-grid .rc.self { border-color: transparent; }

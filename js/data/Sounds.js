@@ -16,7 +16,7 @@ const SOUND_DATA = {
     planet_upgrade: { file: 'audio/planetLvlUp.wav',        volume: 0.50, pitchVar: 0.15, cooldown: 0.00, maxVoices: 4,  bus: 'sfx' },
     ship_explosion: { file: 'audio/explosion.wav',          volume: 0.05, pitchVar: 0.15, cooldown: 0.00, maxVoices: 16, bus: 'sfx' },
     rank_up:        { file: '',                             volume: 0.40, pitchVar: 0.00, cooldown: 0.00, maxVoices: 1,  bus: 'sfx' },
-    type_tick:      { file: '',                             volume: 0.50, pitchVar: 0.00, cooldown: 0.00, maxVoices: 4,  bus: 'ui'  },
+    type_tick:      { file: 'audio/typewriterClick.wav',    volume: 0.50, pitchVar: 0.15, cooldown: 0.05, maxVoices: 4,  bus: 'ui'  },
     xp_tick:        { file: 'audio/numberRoll.wav',         volume: 0.50, pitchVar: 0.00, cooldown: 0.05, maxVoices: 4,  bus: 'ui'  },
     achievement:    { file: '',                             volume: 0.30, pitchVar: 0.00, cooldown: 0.00, maxVoices: 4,  bus: 'ui'  }
 };

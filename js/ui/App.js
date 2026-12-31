@@ -314,24 +314,44 @@ class App {
 
         const table = document.getElementById('record-grid');
         table.innerHTML = '';
-        // Down the side: the team you played AS. Across the top: who you played VS.
+        // YOU down the side, THEM across the top, one little ship per faction
+        const points = HULL_POINTS.map(([x, y]) => `${y},${-x}`).join(' ');
+        const ship = (tr, id) => {
+            const td = tr.insertCell();
+            td.title = FACTION_DATA[id].name;   // name shows on hover
+            td.innerHTML = `<svg width="12" height="17" viewBox="-2.5 -4 5 7"><polygon points="${points}" fill="${FACTION_DATA[id].color}"/></svg>`;
+        };
+        // YOU and the empty column on the right are the same width, so the grid stays centered
+        const axis = (tr, text, rows = 1, cols = 1) => {
+            const td = tr.insertCell();
+            td.className = 'axis';
+            td.textContent = text;
+            td.rowSpan = rows;
+            td.colSpan = cols;
+        };
+
+        const title = table.insertRow();
+        axis(title, '');
+        axis(title, '');
+        axis(title, 'THEM', 1, ids.length);
+        axis(title, '');
+
         const head = table.insertRow();
-        head.insertCell();
-        for (const e of Progress.factionIds()) {
-            const c = head.insertCell();
-            c.textContent = 'VS ' + Progress.SHORT[e];
-            c.style.color = FACTION_DATA[e].color;
-        }
-        for (const row of Progress.grid()) {
+        axis(head, '');
+        axis(head, 'VS');
+        for (const id of ids) ship(head, id);
+        axis(head, '');
+
+        for (const [n, row] of Progress.grid().entries()) {
             const tr = table.insertRow();
-            const h = tr.insertCell();
-            h.textContent = 'AS ' + Progress.SHORT[row.faction];
-            h.style.color = FACTION_DATA[row.faction].color;
+            if (n === 0) axis(tr, 'YOU', ids.length);
+            ship(tr, row.faction);
             for (const cell of row.cells) {
                 const td = tr.insertCell();
                 td.className = 'rc ' + cell.state;
                 td.textContent = cell.state === 'self' ? '-' : cell.state === 'none' ? '.' : cell.w + '-' + cell.l;
             }
+            if (n === 0) axis(tr, '', ids.length);
         }
         // Rank list: Recruit on top. Earned cells are full, the next one fills like the XP bar.
         const ladder = document.getElementById('rank-ladder');
