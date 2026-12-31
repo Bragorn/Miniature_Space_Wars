@@ -757,7 +757,7 @@ class App {
         this.ctx.clearRect(0, 0, this.canvas.width, this.canvas.height);
     }
 
-    // Title screen: the opening "OPEN SPACE WARS / ENTER" screen
+    // Title screen: the opening "MICRO FLEET / ENTER" screen
     showTitleScreen() {
         this.state = 'MENU';
         this.hideResults();

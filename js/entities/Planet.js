@@ -6,7 +6,6 @@ class Planet {
     };
 
     static NEUTRAL_START_HP = 5;
-    static REGEN_INTERVAL = 3.0;    // seconds per +1 HP while damaged
     static TOUCHDOWN_POWER = 1.0;   // progress/damage per landed ship
     static MAX_TIER_CAP = 3;
 

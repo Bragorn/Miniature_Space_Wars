@@ -3,7 +3,6 @@
 const AudioManager = {
     templates: new Map(),
     lastPlayed: new Map(),
-    voices: new Map(),
     volumes: { master: 0.8, sfx: 1.0, ui: 1.0, music: 0.6 },
     ready: false,
 

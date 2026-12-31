@@ -12,7 +12,6 @@ const Progress = {
     KEY: 'osw_progress_v1',
     QUICK_SECONDS: 240,   // "Quick Strike" badge: win in under this many seconds of game time
     SAVE_DELAY: 2000,     // ms: counters that change often (kills, time) are saved a moment after the last change
-    SHORT: { REMNANTS: 'REM', MOUNTAINBORN: 'MTN', VESPID: 'VSP', PROTOCOL: 'PRO', STATIC: 'STA', CROWN: 'CRN' },
     // Ranks: each rank name has TIERS_PER_RANK stripes (PILOT I, PILOT II ...). Total steps = ranks x stripes.
     RANKS: [
         { name: 'RECRUIT' }, { name: 'PILOT' }, { name: 'LIEUTENANT' },
@@ -283,9 +282,6 @@ const Progress = {
         for (const b of this.badgeList()) out[b.id] = !!b.test();
         return out;
     },
-
-    badgeCount() { return this.badgeList().filter(b => b.test()).length; },
-    badgeTotal() { return this.badgeList().length; },
 
     // rows = the faction you played, columns = the enemy.
     // Each cell: { state: 'win' | 'loss' | 'none' | 'self', w: wins, l: losses }

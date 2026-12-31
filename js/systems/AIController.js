@@ -3,8 +3,7 @@
 // so fog of war / difficulty levels can be added there later.
 // Switches for A/B testing AI changes (sim.html has a checkbox for these)
 const AI_OPTS = {
-    idleScore: 0.1,   // how attractive "do nothing" is next to attacking or saving up
-    upgradeFirst: 0.5   // share of planets that upgrade before expanding
+    idleScore: 0.1    // how attractive "do nothing" is next to attacking or saving up
 };
 
 class AIController {
@@ -40,16 +39,6 @@ class AIController {
 
     // Fight strength under the square law: more ships count much more than tougher ships
     combatPower(count, ownerId) { return count * count * this.hpOf(ownerId); }
-
-    getGlobalSpawnRate(ownerId) {
-        const faction = FactionManager.getFaction(ownerId, this.gameManager);
-        let total = 0;
-        for (const p of this.gameManager.planets) {
-            if (p.owner !== ownerId) continue;
-            total += 1.0 / (p.statsFor(p.level).spawnInterval * faction.spawnIntervalMult);
-        }
-        return Math.max(0.01, total);
-    }
 
     // Defenders at a planet: orbiting, waiting to launch, and lifting off all count
     // (an attacker can't tell them apart)
