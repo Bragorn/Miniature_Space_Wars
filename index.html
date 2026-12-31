@@ -61,10 +61,12 @@
     <!-- How to play: opens by itself the first time the match setup screen is shown -->
     <div id="howto-modal" class="hidden">
         <div class="howto-card">
-            <div id="howto-basics">
             <h2 class="modal-title">HOW TO PLAY</h2>
-            <p class="howto-goal">Capture planets, grow your fleet and eliminate the enemy.</p>
-            <table class="howto-table">
+            <div class="howto-cols">
+                <div>
+                    <h3 class="record-sub">CONTROLS</h3>
+                    <p class="howto-goal">Capture planets, grow your fleet and eliminate the enemy.</p>
+                    <table class="howto-table">
                 <tr><td>Send ships</td><td>DRAG planet to planet</td></tr>
                 <tr><td>Send half</td><td><span class="howto-key">Q</span> + DRAG</td></tr>
                 <tr><td>Supply line</td><td><span class="howto-key">W</span> + DRAG</td></tr>
@@ -74,35 +76,23 @@
                 <tr><td>Speed</td><td><span class="howto-key">1</span> <span class="howto-key">2</span> <span class="howto-key">3</span></td></tr>
                 <tr><td>Menu</td><td><span class="howto-key">ESC</span></td></tr>
             </table>
+                </div>
+                <div>
+                    <h3 class="record-sub">THE BASICS</h3>
+                    <p class="howto-line">Planets build ships. Upgrade them (max level 3) for faster building and more HP.</p>
+                    <p class="howto-line">Ships auto-fire, but only at other ships.</p>
+                    <p class="howto-line">Land ships on a planet to claim or damage it. Landing uses them up.</p>
+                    <p class="howto-line">Captured planets drop to level 1. Damaged ones slowly heal.</p>
+                    <p class="howto-line">You can give orders while paused.</p>
+                    <h3 class="record-sub">FACTIONS</h3>
+                    <p class="howto-line"><span style="color:#36C7FF">Remnant Corps:</span> well-rounded.</p>
+                    <p class="howto-line"><span style="color:#55E04A">Mountainborn:</span> toughest ships, slowest to build.</p>
+                    <p class="howto-line"><span style="color:#FFD21F">Vespid Swarm:</span> fragile ships, huge numbers.</p>
+                    <p class="howto-line"><span style="color:#FF2A2A">Protocol Zero:</span> strong ships, steady building.</p>
+                    <p class="howto-line"><span style="color:#FF2BB8">Static Syndicate:</span> very strong ships, a bit slower.</p>
+                    <p class="howto-line"><span style="color:#7A2CFF">Violet Crown:</span> strongest planets, quick-built light ships.</p>
+                </div>
             </div>
-            <div id="howto-info" class="hidden">
-                <h2 class="modal-title">MORE INFO</h2>
-                <h3 class="howto-head">PLANETS</h3>
-                <p class="howto-line">Planets launch ships and can be upgraded to level 3.</p>
-                <p class="howto-line">Higher levels launch ships faster and have more HP.</p>
-                <p class="howto-line">Send ships to claim neutral planets or attack enemy ones.</p>
-                <p class="howto-line">Damaged planets slowly heal.</p>
-                <h3 class="howto-head">SHIPS</h3>
-                <p class="howto-line">Ships orbit their planet until given an order.</p>
-                <p class="howto-line">Each ship counts as 1 when it lands, and is used up.</p>
-                <h3 class="howto-head">COMBAT</h3>
-                <p class="howto-line">Ships fire automatically at enemies in range, and lasers never miss.</p>
-                <p class="howto-line">Each ship landing on an enemy planet does 1 damage.</p>
-                <p class="howto-line">A captured planet resets to level 1.</p>
-                <h3 class="howto-head">FACTIONS</h3>
-                <p class="howto-line">Remnant Corps: well-rounded, with no big weakness.</p>
-                <p class="howto-line">Mountainborn: the toughest ships, but the slowest to build.</p>
-                <p class="howto-line">Vespid Swarm: fragile ships in huge numbers.</p>
-                <p class="howto-line">Protocol Zero: tougher than average, with steady production.</p>
-                <p class="howto-line">Static Syndicate: heavy scavenged ships, slightly slow to build.</p>
-                <p class="howto-line">Violet Crown: fortress planets and a fast-growing army of lighter ships.</p>
-                <h3 class="howto-head">TIPS</h3>
-                <p class="howto-line">Grab nearby neutral planets early.</p>
-                <p class="howto-line">Upgrade your safe back planets.</p>
-                <p class="howto-line">You can pause to think and give orders.</p>
-                <p class="howto-line">Supply lines are handy, but can leave a planet undefended.</p>
-            </div>
-            <button id="btn-howto-more" class="menu-btn">MORE INFO</button>
             <button id="btn-howto-close" class="menu-btn btn-primary">GOT IT</button>
         </div>
     </div>
@@ -228,13 +218,15 @@
             <div class="setup-body">
                 <div class="matchup-container">
                     <div class="team-panel team-home">
-                        <div class="arcade-selector">
+                        <div class="faction-head">
+                            <div class="arcade-selector">
                             <button class="arcade-arrow-btn" id="p1-prev">&lt;</button>
                             <div id="p1-faction-display" class="arcade-faction-name"></div>
                             <button class="arcade-arrow-btn" id="p1-next">&gt;</button>
                         </div>
+                            <p id="p1-blurb" class="faction-blurb"></p>
+                        </div>
                         <canvas id="p1-demo" class="planet-demo" width="320" height="320"></canvas>
-                        <p id="p1-blurb" class="faction-blurb"></p>
                         <button id="p1-control" class="arcade-toggle-btn control-tag" title="Who controls this side"></button>
                     </div>
                                         <div class="setup-center">
@@ -254,13 +246,15 @@
                         </div>
                     </div>
                     <div class="team-panel team-away">
-                        <div class="arcade-selector">
+                        <div class="faction-head">
+                            <div class="arcade-selector">
                             <button class="arcade-arrow-btn" id="p2-prev">&lt;</button>
                             <div id="p2-faction-display" class="arcade-faction-name"></div>
                             <button class="arcade-arrow-btn" id="p2-next">&gt;</button>
                         </div>
+                            <p id="p2-blurb" class="faction-blurb"></p>
+                        </div>
                         <canvas id="p2-demo" class="planet-demo" width="320" height="320"></canvas>
-                        <p id="p2-blurb" class="faction-blurb"></p>
                         <button id="p2-control" class="arcade-toggle-btn control-tag" title="Who controls this side"></button>
                     </div>
                 </div>

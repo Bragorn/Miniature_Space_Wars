@@ -105,7 +105,6 @@ class App {
         $('btn-setup-settings').addEventListener('click', () => this.openSettings());
         $('btn-options-howto').addEventListener('click', () => this.openHowTo());
         $('btn-record-options').addEventListener('click', () => this.openSettings());
-        $('btn-howto-more').addEventListener('click', () => this.showHowToInfo($('howto-info').classList.contains('hidden')));
         $('btn-howto-close').addEventListener('click', () => this.closeHowTo());
         $('howto-modal').addEventListener('click', (e) => { if (e.target === e.currentTarget) this.closeHowTo(); });
         $('btn-profile').addEventListener('click', () => this.openRecord());
@@ -480,16 +479,7 @@ class App {
     }
 
     // ---------- how to play ----------
-    // true = MORE INFO page, false = the controls page
-    showHowToInfo(show) {
-        document.getElementById('howto-info').classList.toggle('hidden', !show);
-        document.getElementById('howto-basics').classList.toggle('hidden', show);
-        document.getElementById('btn-howto-more').textContent = show ? 'BACK' : 'MORE INFO';
-        document.querySelector('.howto-card').classList.toggle('wide', show);
-    }
-
     openHowTo() {
-        this.showHowToInfo(false);
         document.getElementById('settings-modal').style.visibility = 'hidden';
         document.getElementById('howto-modal').classList.remove('hidden');
         document.getElementById('btn-howto-close').focus();

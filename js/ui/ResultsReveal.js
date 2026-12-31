@@ -35,7 +35,7 @@ class ResultsReveal {
 
         try {
             await wait(900);
-            for (const el of [$('game-over-msg'), ...all('.results-versus, .results-meta')]) { this.show(el); await wait(250); }
+            for (const el of [$('game-over-msg'), ...all('.results-versus, .results-meta')]) { this.show(el); AudioManager.play('type_tick'); await wait(250); }
             stats.slice(0, 3).forEach(el => this.show(el));
 
             for (const [label, a, b] of rows) {
@@ -61,7 +61,9 @@ class ResultsReveal {
 
             await wait(500);
             this.show($('game-over-extra'));
-            for (const el of all('#results-ach > h3')) await this.type(el, wait);
+            if (achievements.length) {   // no typing (or sound) for a hidden heading
+                for (const el of all('#results-ach > h3')) await this.type(el, wait);
+            }
             for (const el of achievements) {
                 this.show(el);
                 el.classList.add('pop');
@@ -142,6 +144,7 @@ class ResultsReveal {
         const spell = async (text) => {
             for (let i = 1; i <= text.length; i++) {
                 name.textContent = text.slice(0, i);
+                if (text[i - 1] !== ' ') AudioManager.play('type_tick');
                 await wait(60);
             }
         };
@@ -151,7 +154,18 @@ class ResultsReveal {
         next.textContent = '';
         this.show(rankLine);
         await spell(table[level].name);
+        // type the "XP TO ..." line too; the unseen rest holds its space so the text does not slide
         paint(value, level);
+        const line = next.textContent;
+        const rest = document.createElement('span');
+        rest.style.visibility = 'hidden';
+        for (let i = 0; i <= line.length; i++) {
+            rest.textContent = line.slice(i);
+            next.replaceChildren(line.slice(0, i), rest);
+            if (i && line[i - 1] !== ' ') AudioManager.play('type_tick');
+            await wait(30);
+        }
+        next.textContent = line;
         this.show(bar);
         await wait(500);
 

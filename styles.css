@@ -288,7 +288,7 @@ input[type=range]::-moz-range-thumb {
 #record-modal { background: #060912; }
 
 .howto-card {
-    width: 420px;
+    width: 760px;
     max-height: 642px;
     overflow-y: auto;
     padding: var(--s4);
@@ -324,9 +324,10 @@ input[type=range]::-moz-range-thumb {
 
 .howto-table td { padding: var(--s2); border-bottom: 1px solid #333; }
 
-.howto-card.wide { width: 600px; }
-.howto-head { margin: var(--s3) 0 var(--s2); color: var(--c-text); letter-spacing: var(--track-wide); }
-.howto-line { color: var(--c-text); line-height: 1.6; text-align: left; }
+.howto-line { color: var(--c-text); line-height: 1.6; text-align: left; margin-bottom: var(--s2); }
+.howto-cols { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s4); margin-bottom: var(--s3); }
+.howto-card .record-sub::before { content: '//////// '; }
+.howto-card .record-sub::after { content: ' ////////'; }
 
 .howto-card .menu-btn {
     margin-top: var(--s2);
@@ -993,3 +994,17 @@ button.rank-title:hover span { color: inherit; }
     animation: warn-blink 0.45s steps(1) 2;
 }
 @keyframes warn-blink { 50% { background: var(--c-bg); color: var(--c-text); } }
+
+/* More room above MATCHUPS and LIFETIME on the profile screen */
+.logbook * + .record-sub { margin-top: var(--s4); }
+
+/* ================= SCROLLBARS (same on every scrolling box) ================= */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--c-bg); }
+::-webkit-scrollbar-thumb { background: var(--c-text); }
+/* Firefox */
+@supports not selector(::-webkit-scrollbar) {
+    * { scrollbar-width: thin; scrollbar-color: var(--c-text) var(--c-bg); }
+}
+/* Faction name and tagline at the top of each side */
+.faction-head { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
