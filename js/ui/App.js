@@ -26,7 +26,6 @@ class App {
         this.gameMode = 'PLAYER_VS_CPU';
 
         this.registry = new MapRegistry();
-        this.logger = new MatchLogger();
         this.hud = new HUD(window.gameManager);
         this.reveal = new ResultsReveal();
         this.title = new TitleScreen(this.canvas);
@@ -51,7 +50,6 @@ class App {
 
         $('btn-title-enter').addEventListener('click', () => this.showMatchSetup());
         $('btn-setup-back').addEventListener('click', () => this.showTitleScreen());
-        $('btn-export-data').addEventListener('click', () => this.logger.exportCsv());
         $('btn-setup-launch').addEventListener('click', () => this.launchSelectedMap());
         $('btn-quick-match').addEventListener('click', () => this.quickMatch());
         $('btn-new-match').addEventListener('click', () => this.showMatchSetup());
@@ -98,7 +96,6 @@ class App {
         $('btn-exit-no').addEventListener('click', () => this.showQuitConfirm(false));
         $('btn-exit-yes').addEventListener('click', () => {
             if (window.gameManager.gameMode === 'PLAYER_VS_CPU') Progress.abandon();   // quitting breaks the win streak
-            this.logger.finish('abandoned');
             this.closePauseMenu();
             this.showMatchSetup();
         });
@@ -122,10 +119,8 @@ class App {
         return !document.getElementById(id).classList.contains('hidden');
     }
 
-    // Keyboard: 1/2/3 = speed, Space = pause / play, Esc = pause menu (Esc again = back to the game),
-    // backtick = dev panel (only when DEV_TOOLS is on)
+    // Keyboard: 1/2/3 = speed, Space = pause / play, Esc = pause menu (Esc again = back to the game)
     onKeyDown(e) {
-        const cfg = window.GAME_CONFIG;
         const gm = window.gameManager;
         if (e.repeat) return;
 
@@ -135,10 +130,6 @@ class App {
             if (this.isOpen('howto-modal')) { e.preventDefault(); this.closeHowTo(); return; }
             if (this.isOpen('settings-modal')) { e.preventDefault(); this.closeSettings(); return; }
             if (this.isOpen('record-modal')) { e.preventDefault(); this.closeRecord(); return; }
-        }
-        if (e.key === '`') {
-            if (cfg.DEV_TOOLS) this.hud.toggleDevPanel();
-            return;
         }
         if (this.state !== 'GAME') return;
 
@@ -288,6 +279,7 @@ class App {
         const rank = Progress.rank();
         const s = Progress.data.stats;
         document.getElementById('record-rank-title').textContent = rank.name;
+        document.getElementById('record-emblem').innerHTML = RankEmblems.level(rank.level, 36);
         document.getElementById('record-rank').textContent = `${rank.name}   XP ${rank.xp}`;
         document.getElementById('record-xp-fill').style.width = Math.round(rank.frac * 100) + '%';
         document.getElementById('record-next').textContent = rank.next
@@ -359,7 +351,10 @@ class App {
         const steps = Progress.levelTable();
         for (let r = 0; r < Progress.RANKS.length; r++) {
             const name = document.createElement('span');
-            name.textContent = Progress.RANKS[r].name;
+            // emblem shows the highest step earned in this rank (dimmed until reached)
+            const tier = Math.max(0, Math.min(2, rank.level - r * 3));
+            name.innerHTML = `<span class="emblem${rank.level < r * 3 ? ' locked' : ''}">${RankEmblems.svg(r, tier, 24)}</span>`;
+            name.append(Progress.RANKS[r].name);
             name.className = 'rank-name';
             ladder.appendChild(name);
             for (const st of steps.filter(x => x.rankIndex === r)) {
@@ -623,7 +618,6 @@ class App {
 
     // Results screen (the sim calls this through gameManager.onGameOver)
     showGameOver(winningTeam) {
-        this.logger.finish('finished', winningTeam);
         const gm = window.gameManager;
         const $ = (id) => document.getElementById(id);
         const spectator = gm.gameMode === 'CPU_VS_CPU';
@@ -748,6 +742,7 @@ class App {
 
         const r = res.rank;
         $('results-rank-name').textContent = r.name;
+        $('results-emblem').innerHTML = RankEmblems.level(r.level, 36);
         $('results-rank-next').textContent = r.next ? (r.next.at - r.xp) + ' XP TO ' + r.next.name : 'TOP RANK';
         $('results-xp-fill').style.width = Math.round(r.frac * 100) + '%';
         $('results-xp').classList.remove('hidden');
@@ -788,15 +783,13 @@ class App {
         this.hud.hide();
         Viewport.update(this.canvas);
 
+        this.title.start(null);   // same still star field, over the page background
         document.getElementById('menu-title').style.display = 'none';
         document.getElementById('menu-match-setup').style.display = 'flex';
 
         this.updateArcadeFactionDisplays();
         this.updateMenuFactionTheme();
         this.renderMapSlots();
-        const dataBtn = document.getElementById('btn-export-data');
-        dataBtn.classList.toggle('hidden', !window.GAME_CONFIG.DEV_TOOLS);   // DATA export is dev-only
-        dataBtn.textContent = 'DATA (' + this.logger.count() + ')';
         this.updateRecordButton();
 
         if (!Settings.hasSeen('howto')) {   // first visit: show the controls once
@@ -922,7 +915,6 @@ class App {
         this.matchBadges = [];
         window.gameManager.start(scaledMap, playerFaction, enemyFaction, this.gameMode);
         this.hud.refreshRank(this.gameMode === 'PLAYER_VS_CPU');
-        this.logger.begin(window.gameManager, scaledMap.name);
     }
 
     loop(timestamp) {
@@ -941,7 +933,6 @@ class App {
             }
             window.gameManager.update(deltaTime);
             this.hud.update();
-            this.logger.tick();
         }
 
         requestAnimationFrame((ts) => this.loop(ts));

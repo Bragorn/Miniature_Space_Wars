@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SpaceWars Balance Simulator</title>
+<title>Micro Fleet Balance Simulator</title>
 <style>
 :root { color-scheme: dark; }
 * { box-sizing: border-box; }
@@ -32,7 +32,7 @@ pre { margin: 0; white-space: pre; overflow: auto; max-height: 65vh; color: #d6d
 </style>
 </head>
 <body>
-<h1>SPACEWARS / BALANCE SIMULATOR</h1>
+<h1>MICRO FLEET / BALANCE SIMULATOR</h1>
 <div class="sub">Headless AI-vs-AI testing using the game's actual simulation and AI.</div>
 <canvas id="game" width="10" height="10" style="display:none"></canvas>
 <div class="panel">
@@ -169,7 +169,7 @@ function record(g) {
   const m = mapStats[key]; m.games++; if(g.winner===0)m.draws++; else if(g.winner===1)m.aWins++; else m.bWins++;
 }
 function buildReport(meta, chosenFactions) {
-  const lines = [ 'SPACEWARS BALANCE TEST', meta, `Completed matches: ${matchRows.length}`, '', 'FACTION OVERVIEW (averages per match; win rate excludes draws)', 'Faction                  Win%   Draw%   Spawn/min   K/D   Planet caps   Neutral caps   Upgrades   First neutral'];
+  const lines = [ 'MICRO FLEET BALANCE TEST', meta, `Completed matches: ${matchRows.length}`, '', 'FACTION OVERVIEW (averages per match; win rate excludes draws)', 'Faction                  Win%   Draw%   Spawn/min   K/D   Planet caps   Neutral caps   Upgrades   First neutral'];
   for (const id of chosenFactions) {
     const s=totals[id], decided=s.wins+s.losses;
     if(!s.games) continue;
@@ -235,7 +235,7 @@ $('oneMap').onclick=()=>[...$('maps').options].forEach((o,i)=>o.selected=i===0);
 $('run').onclick=runTests;
 $('stop').onclick=()=>{stopRequested=true;$('status').textContent='Stop requested — finishing the current match…';};
 $('copyReport').onclick=async()=>{try{await navigator.clipboard.writeText(reportText);$('status').textContent='Report copied.';}catch(e){$('status').textContent='Clipboard unavailable in this browser; select and copy the report manually.';}};
-$('downloadCsv').onclick=()=>{const blob=new Blob([buildCsv()],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='spacewars-balance-matches.csv';a.click();URL.revokeObjectURL(url);};
+$('downloadCsv').onclick=()=>{const blob=new Blob([buildCsv()],{type:'text/csv;charset=utf-8'});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download='microfleet-balance-matches.csv';a.click();URL.revokeObjectURL(url);};
 fillSelectors();
 </script>
 </body>

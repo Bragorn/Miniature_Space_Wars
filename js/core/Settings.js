@@ -1,7 +1,7 @@
 // Player settings, saved in the browser (localStorage). Volumes run from 0 to 1.
 // To add a setting: add its default here and a row with data-setting="name" in the settings popup in index.html.
 const Settings = {
-    KEY: 'osw_settings_v1',
+    KEY: 'microfleet_settings_v1',
     DEFAULTS: { master: 1.0, sfx: 1.0, ui: 1.0 },
     values: { master: 1.0, sfx: 1.0, ui: 1.0 },
     PREVIEW: { master: 'ui_click', sfx: 'laser', ui: 'ui_click' },   // sound played when a slider is released
@@ -30,7 +30,7 @@ const Settings = {
     },
 
     // One-time things the player has already been shown (the how-to-play popup, later any tips)
-    SEEN_KEY: 'osw_seen_v1',
+    SEEN_KEY: 'microfleet_seen_v1',
     seen: {},
 
     hasSeen(name) {

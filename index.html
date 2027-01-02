@@ -21,15 +21,6 @@
             <button id="btn-speed-3" class="hud-btn" title="Speed 3X (key 3)">3X</button>
             <button id="btn-esc-menu" class="hud-btn hud-btn-esc" title="Menu (Esc)">MENU</button>
         </div>
-
-        <!-- Dev panel: only works when DEV_TOOLS is true in config.js -->
-        <div id="dev-panel" class="dev-panel hidden">
-            <div class="dev-panel-title">DEV DATA [ ` TO TOGGLE ]</div>
-            <div class="dev-panel-cols">
-                <div id="dev-t1" class="dev-col"></div>
-                <div id="dev-t2" class="dev-col"></div>
-            </div>
-        </div>
     </div>
 
     <div id="hud-rank" class="hud-rank hidden" title="Your rank">
@@ -102,7 +93,7 @@
         <div class="logbook">
             <div class="top-bar">
                 <button id="btn-record-close" class="arcade-toggle-btn">BACK</button>
-                <div id="record-rank-title" class="rank-title"></div>
+                <div class="rank-head"><span id="record-emblem" class="emblem"></span><div id="record-rank-title" class="rank-title"></div></div>
                 <button id="btn-record-options" class="arcade-toggle-btn">OPTIONS</button>
             </div>
             <div class="logbook-cols">
@@ -181,7 +172,7 @@
         <div id="results-xp" class="results-xp hidden">
             <h3 class="record-sub">EXPERIENCE</h3>
             <div id="results-xp-lines" class="results-xp-lines"></div>
-            <div class="results-rankline"><span id="results-rank-name"></span><span id="results-rank-next"></span></div>
+            <div class="results-rankline"><span class="rank-head"><span id="results-emblem" class="emblem"></span><span id="results-rank-name"></span></span><span id="results-rank-next"></span></div>
             <div class="stat-bar"><div id="results-xp-fill" class="stat-fill"></div></div>
         </div>
         <div id="results-ach" class="results-ach hidden">
@@ -240,7 +231,6 @@
                         </div>
 
                         <div class="menu-actions">
-                            <button id="btn-export-data" class="menu-btn">DATA (0)</button>
                             <button id="btn-quick-match" class="menu-btn">RANDOM MATCH</button>
                             <button id="btn-setup-launch" class="menu-btn btn-primary">LAUNCH MATCH</button>
                         </div>
@@ -289,8 +279,8 @@
     <script src="js/core/Settings.js"></script>
     <script src="js/core/Progress.js"></script>
     <script src="js/utils/TelemetryCollector.js"></script>
-    <script src="js/utils/MatchLogger.js"></script>
     <script src="js/core/GameManager.js"></script>
+    <script src="js/ui/RankEmblems.js"></script>
     <script src="js/ui/HUD.js"></script>
     <script src="js/ui/TitleScreen.js"></script>
     <script src="js/ui/PlanetDemo.js"></script>

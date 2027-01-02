@@ -1,5 +1,5 @@
 /* styles.css: the single stylesheet for Micro Fleet (pixel-grid theme).
-   Sections: variables, base, HUD, popups, menus, dev panel. */
+   Sections: variables, base, HUD, popups, menus. */
 
 @font-face {
     font-family: 'OCR-A';
@@ -22,7 +22,7 @@
 
     /* OCR-A letters are 6.5px wide at 9px: these spacings put every letter on a whole pixel */
     --track: 0.5px;
-    --track-wide: 1.5px;   /* UI text size. Test other sizes with fonttest.html before changing */
+    --track-wide: 1.5px;   /* UI text size. */
 
     --s1: 3px;
     --s2: 6px;
@@ -545,33 +545,6 @@ input[type=range]::-moz-range-thumb {
 .title-ships { display: flex; gap: 27px; margin-top: 45px; }
 .version-label { position: absolute; bottom: 18px; }
 
-/* ================= DEV PANEL ================= */
-.dev-panel {
-    position: fixed;
-    left: var(--s3);
-    bottom: var(--s3);
-    z-index: 90;
-    padding: var(--s2) var(--s3);
-    background: var(--c-bg);
-    border: 1px solid var(--c-line);
-    pointer-events: none;
-}
-
-.dev-panel-title {
-    margin-bottom: var(--s2);
-    padding-bottom: var(--s1);
-    border-bottom: 1px solid var(--c-line);
-}
-
-.dev-panel-cols {
-    display: flex;
-    gap: var(--s4);
-}
-
-.dev-col {
-    min-width: 150px;
-    line-height: 12px;
-}
 /* ================= RECORD, RESET, VERSION ================= */
 
 .record-grid {
@@ -981,3 +954,10 @@ button.rank-title:hover span { color: inherit; }
 
 /* Lines the little planets up with the middle of the map preview */
 .planet-demo { position: relative; top: -45px; }
+
+/* Rank emblems */
+.rank-head { display: flex; align-items: center; justify-content: center; gap: var(--s2); }
+.emblem { display: inline-flex; flex: none; }
+.emblem.locked { opacity: 0.35; }
+.rank-ladder .rank-name .emblem { margin: -4px 0; }
+.results-rankline { align-items: center; }

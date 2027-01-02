@@ -5,7 +5,6 @@ const GAME_CONFIG = {
     SEND_RATIO: 1.0,                       // normal drag sends every ship in orbit
     SEND_RATIO_SHIFT: 0.5,                 // hold Shift while releasing to send half
 
-    DEV_TOOLS: false,                      // true = DATA export button, backtick dev panel, match logging
 
     SIM_STEP: 1 / 60,
     MAX_STEPS_PER_FRAME: 8,

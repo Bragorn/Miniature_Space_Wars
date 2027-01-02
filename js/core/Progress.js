@@ -9,7 +9,7 @@
 //   seen    badges the player has already looked at on the Record screen (the rest show as NEW)
 // Every badge is worked out from that data, so there is nothing else to keep in sync.
 const Progress = {
-    KEY: 'osw_progress_v1',
+    KEY: 'microfleet_progress_v1',
     QUICK_SECONDS: 240,   // "Quick Strike" badge: win in under this many seconds of game time
     SAVE_DELAY: 2000,     // ms: counters that change often (kills, time) are saved a moment after the last change
     // Ranks: each rank name has TIERS_PER_RANK stripes (PILOT I, PILOT II ...). Total steps = ranks x stripes.

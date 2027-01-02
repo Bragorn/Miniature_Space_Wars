@@ -130,12 +130,15 @@ class ResultsReveal {
         this.saved.set(name, name.textContent);
         this.saved.set(next, next.textContent);
         this.rankUp = { fill, width: fill.style.width };
+        const emblem = document.getElementById('results-emblem');
+        this.saved.set(emblem, emblem.innerHTML);
 
         const table = Progress.levelTable();
         const levelAt = (v) => table.filter(s => v >= s.at).length - 1;
         const paint = (v, level) => {
             const cur = table[level], up = table[level + 1];
             name.textContent = cur.name;
+            emblem.innerHTML = RankEmblems.level(level, 36);
             next.textContent = up ? Math.ceil(up.at - v) + ' XP TO ' + up.name : 'TOP RANK';
             fill.style.width = (up ? Math.min(1, (v - cur.at) / (up.at - cur.at)) * 100 : 100) + '%';
         };
@@ -153,6 +156,7 @@ class ResultsReveal {
         name.textContent = '\u00a0';
         next.textContent = '';
         this.show(rankLine);
+        emblem.innerHTML = RankEmblems.level(level, 36);
         await spell(table[level].name);
         // type the "XP TO ..." line too; the unseen rest holds its space so the text does not slide
         paint(value, level);
@@ -184,6 +188,7 @@ class ResultsReveal {
                 AudioManager.play('rank_up');
                 level++;
                 next.textContent = 'NEW RANK UNLOCKED';
+                emblem.innerHTML = RankEmblems.level(level, 36);
                 await spell(table[level].name);
                 rankLine.classList.add('blink');
                 await wait(1400);

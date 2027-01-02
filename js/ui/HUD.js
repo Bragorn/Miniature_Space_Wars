@@ -1,5 +1,4 @@
 // In-game HUD: a small floating tab with the clock and the speed / pause / menu buttons,
-// plus the backtick dev panel (only when GAME_CONFIG.DEV_TOOLS is on).
 // It reads game state and shows it. It never changes the game, except through the speed buttons.
 class HUD {
     constructor(gameManager) {
@@ -15,10 +14,7 @@ class HUD {
             speed2: $('btn-speed-2'),
             speed3: $('btn-speed-3'),
             rankBox: $('hud-rank'),
-            rankName: $('hud-rank-name'),
-            devPanel: $('dev-panel'),
-            devT1: $('dev-t1'),
-            devT2: $('dev-t2')
+            rankName: $('hud-rank-name')
         };
 
         this.bindButtons();
@@ -56,10 +52,6 @@ class HUD {
         this.setText(el.rankName, Progress.rank().name);
     }
 
-    toggleDevPanel() {
-        this.el.devPanel.classList.toggle('hidden');
-    }
-
     // Called every frame while a match is running
     update() {
         const gm = this.gm;
@@ -81,28 +73,5 @@ class HUD {
             el.speed2.classList.toggle('active', !paused && gm.gameSpeed === 2);
             el.speed3.classList.toggle('active', !paused && gm.gameSpeed === 3);
         }
-
-        this.updateDevPanel();
-    }
-
-    updateDevPanel() {
-        const gm = this.gm;
-        if (this.el.devPanel.classList.contains('hidden')) return;
-
-        const durationMins = Math.max(0.05, gm.simTime / 60);
-        const fill = (el, teamId, ai) => {
-            const t = gm.telemetry.summary['team' + teamId];
-            const planets = gm.planets.filter(p => p.owner === teamId).length;
-            el.innerHTML =
-                `<div>AI: ${ai ? ai.currentState : 'HUMAN_PLAYER'}</div>` +
-                `<div>PLANETS: ${planets}  SHIPS: ${gm.frameStats.teamShips[teamId] || 0}</div>` +
-                `<div>SPAWNED: ${t.shipsSpawned}  SPM: ${(t.shipsSpawned / durationMins).toFixed(1)}</div>` +
-                `<div>KILLS: ${t.shipsKilled}  LOST: ${t.shipsLost}</div>` +
-                `<div>DMG OUT: ${Math.round(t.damageDealt)}  IN: ${Math.round(t.damageReceived)}</div>` +
-                `<div>CAPTURES: ${t.planetsCaptured}  UPGRADES: ${t.upgrades}</div>`;
-        };
-
-        fill(this.el.devT1, 1, gm.aiController1);
-        fill(this.el.devT2, 2, gm.aiController2);
     }
 }

@@ -14,7 +14,9 @@ class TitleScreen {
     }
 
     // Still star field: drawn once, and again only if the window changes size
-    start() {
+    // background = a color, or null to leave the page color showing
+    start(background = '#000000') {
+        this.background = background;
         this.stop();
         this.onResize = () => this.draw();
         window.addEventListener('resize', this.onResize);
@@ -29,8 +31,11 @@ class TitleScreen {
         const w = this.canvas.width, h = this.canvas.height, dpr = Viewport.dpr;
         const size = Math.max(1, Math.round(dpr));
         this.ctx.setTransform(1, 0, 0, 1, 0, 0);
-        this.ctx.fillStyle = '#000000';
-        this.ctx.fillRect(0, 0, w, h);
+        this.ctx.clearRect(0, 0, w, h);
+        if (this.background) {
+            this.ctx.fillStyle = this.background;
+            this.ctx.fillRect(0, 0, w, h);
+        }
         for (const s of makeStars(w, h, dpr, STAR_SEED)) {
             this.ctx.fillStyle = s.style;
             this.ctx.fillRect(s.x, s.y, size, size);
