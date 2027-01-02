@@ -689,16 +689,6 @@ input[type=range]::-moz-range-thumb {
 }
 .ach:not(.complete) .ach-new { border-color: var(--c-text); }
 
-.ach-pips { display: flex; gap: 2px; flex: none; }
-.ach-pips i {
-    display: block;
-    width: 6px;
-    height: 6px;
-    border: 1px solid var(--c-text);
-}
-.ach-pips i.on { background: var(--c-text); }
-.ach.complete .ach-pips i { border-color: var(--c-bg); }
-.ach.complete .ach-pips i.on { background: var(--c-bg); }
 
 .ach-foot {
     display: flex;
@@ -953,11 +943,29 @@ button.rank-title:hover span { color: inherit; }
 .faction-head { width: 100%; display: flex; flex-direction: column; align-items: center; gap: var(--s2); }
 
 /* Lines the little planets up with the middle of the map preview */
-.planet-demo { position: relative; top: -45px; }
+.planet-demo { position: relative; top: -19px; }
 
 /* Rank emblems */
 .rank-head { display: flex; align-items: center; justify-content: center; gap: var(--s2); }
 .emblem { display: inline-flex; flex: none; }
-.emblem.locked { opacity: 0.35; }
 .rank-ladder .rank-name .emblem { margin: -4px 0; }
 .results-rankline { align-items: center; }
+
+.emblem.inline { vertical-align: middle; margin-right: 6px; }
+.emblem.mystery { width: 24px; height: 24px; align-items: center; justify-content: center; border: 1px dashed #555; }
+.hud-rank { align-items: center; gap: var(--s2); }
+.hud-rank:not(.hidden) { display: flex; }
+
+/* Achievement badges */
+.ach-head { justify-content: flex-start; }
+.badge { display: flex; flex: none; flex-direction: column; align-items: center; min-width: 24px; }
+.badge svg { display: block; }
+.badge.locked { opacity: 0.35; }
+.badge b { font-weight: normal; line-height: 1.2; }
+.badge b:empty { display: none; }
+
+/* Keep the rank on one line next to its emblem */
+#btn-profile, .hud-rank { white-space: nowrap; }
+
+.rank-title.static { pointer-events: none; }
+.hud-rank.right { left: auto; right: 9px; }

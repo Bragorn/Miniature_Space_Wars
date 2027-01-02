@@ -50,6 +50,7 @@ class HUD {
         const el = this.el;
         if (visible !== undefined) el.rankBox.classList.toggle('hidden', !visible);
         this.setText(el.rankName, Progress.rank().name);
+        document.getElementById('hud-emblem').innerHTML = RankEmblems.level(Progress.rank().level, 24);
     }
 
     // Called every frame while a match is running

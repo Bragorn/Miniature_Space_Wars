@@ -2,6 +2,7 @@ class App {
     // Faction comparison rows. low = a smaller number is better.
     static FACTION_STATS = [
         { label: 'SHIP HEALTH',  get: f => Number((f.hp / f.laserDamage).toFixed(1)) },
+        { label: 'PLANET HP',    get: f => Math.round(Planet.DEFAULT_TIER_STATS[1].maxHP * f.planetHpMult) },
         { label: 'SHIPS PER MINUTE', get: f => Math.round(60 / (Planet.DEFAULT_TIER_STATS[1].spawnInterval * f.spawnIntervalMult)) },
         { label: 'CAPTURE COST',   get: f => f.neutralCaptureCost, low: true }
     ];
@@ -272,18 +273,15 @@ class App {
     // Profile card on the setup page: rank and badges (NEW = badges not looked at yet)
     updateRecordButton() {
         document.getElementById('profile-rank').textContent = Progress.rank().name;
-        document.getElementById('profile-badges').textContent = Progress.unseenCount() > 0 ? 'NEW ACHIEVEMENT' : '';
+        document.getElementById('profile-emblem').innerHTML = RankEmblems.level(Progress.rank().level, 24);
+        document.getElementById('profile-badges').textContent = Progress.unseenCount() > 0 ? '(NEW)' : '';
     }
 
     renderRecord() {
         const rank = Progress.rank();
         const s = Progress.data.stats;
         document.getElementById('record-rank-title').textContent = rank.name;
-        document.getElementById('record-emblem').innerHTML = RankEmblems.level(rank.level, 36);
-        document.getElementById('record-rank').textContent = `${rank.name}   XP ${rank.xp}`;
-        document.getElementById('record-xp-fill').style.width = Math.round(rank.frac * 100) + '%';
-        document.getElementById('record-next').textContent = rank.next
-            ? `${rank.next.at - rank.xp} XP TO ${rank.next.name}` : 'TOP RANK';
+        document.getElementById('record-emblem').innerHTML = RankEmblems.level(rank.level, 24);
         const hours = s.secs / 3600, best = Progress.data.fastest;
         const ids = Progress.factionIds();
         const sum = list => list.reduce((a, b) => a + b, 0);
@@ -351,9 +349,11 @@ class App {
         const steps = Progress.levelTable();
         for (let r = 0; r < Progress.RANKS.length; r++) {
             const name = document.createElement('span');
-            // emblem shows the highest step earned in this rank (dimmed until reached)
+            // emblem shows the highest step earned in this rank (a mystery mark until reached)
             const tier = Math.max(0, Math.min(2, rank.level - r * 3));
-            name.innerHTML = `<span class="emblem${rank.level < r * 3 ? ' locked' : ''}">${RankEmblems.svg(r, tier, 24)}</span>`;
+            name.innerHTML = rank.level < r * 3
+                ? '<span class="emblem mystery">?</span>'
+                : `<span class="emblem">${RankEmblems.svg(r, tier, 24)}</span>`;
             name.append(Progress.RANKS[r].name);
             name.className = 'rank-name';
             ladder.appendChild(name);
@@ -411,20 +411,14 @@ class App {
         const title = el('ach-name', fam.title);
         if (fam.id.startsWith('faction_') && !fam.complete) title.style.color = FACTION_DATA[fam.id.slice(8)].color;
         head.appendChild(title);
-        const right = el('ach-pips');
         if (fam.hasNew) {
             const tag = document.createElement('span');
             tag.className = 'ach-new';
             tag.textContent = 'NEW';
             head.appendChild(tag);
         }
-        for (const st of fam.steps) {
-            const pip = document.createElement('i');
-            if (st.earned) pip.className = 'on';
-            right.appendChild(pip);
-        }
-        head.appendChild(right);
         tile.appendChild(head);
+        head.insertAdjacentHTML('afterbegin', Badges.html(fam));
 
         // single achievements show their description; ladders show the next step (or the last one when finished)
         const shown = fam.complete ? fam.steps[fam.total - 1] : fam.next;
@@ -716,6 +710,9 @@ class App {
 
         const extra = $('game-over-extra');
         extra.textContent = lines.join('\n');
+        if (xp && lines.length && lines[0].startsWith('RANK UP')) {
+            extra.insertAdjacentHTML('afterbegin', `<span class=\"emblem inline\">${RankEmblems.level(Progress.rank().level, 24)}</span>`);
+        }
         extra.classList.toggle('hidden', lines.length === 0);
 
         $('hud-top-center').inert = true;   // lock the HUD behind the results
@@ -877,9 +874,9 @@ class App {
         }
     }
 
-    // Random factions and map, always player vs CPU, starts right away
+    // Random factions, map and side, always player vs CPU, starts right away
     quickMatch() {
-        if (this.humanSide === 0) this.setHumanSide(1);
+        this.setHumanSide(Math.random() < 0.5 ? 1 : 2);   // either side of the map
         const n = this.factionsList.length;
         this.p1FactionIndex = Math.floor(Math.random() * n);
         this.p2FactionIndex = (this.p1FactionIndex + 1 + Math.floor(Math.random() * (n - 1))) % n;
@@ -909,6 +906,7 @@ class App {
         document.getElementById('menu-match-setup').style.display = 'none';
 
         this.hud.show();
+        document.getElementById('hud-rank').classList.toggle('right', right);   // your rank sits on your side
         Viewport.update(this.canvas);
 
         this.matchFlags = { lostPlanet: false, comeback: false };

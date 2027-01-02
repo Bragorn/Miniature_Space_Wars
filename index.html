@@ -24,6 +24,7 @@
     </div>
 
     <div id="hud-rank" class="hud-rank hidden" title="Your rank">
+        <span id="hud-emblem" class="emblem"></span>
         <span id="hud-rank-name"></span>
     </div>
 
@@ -93,17 +94,12 @@
         <div class="logbook">
             <div class="top-bar">
                 <button id="btn-record-close" class="arcade-toggle-btn">BACK</button>
-                <div class="rank-head"><span id="record-emblem" class="emblem"></span><div id="record-rank-title" class="rank-title"></div></div>
+                <button class="rank-title static" tabindex="-1"><span class="rank-head"><span id="record-emblem" class="emblem"></span><span id="record-rank-title"></span></span></button>
                 <button id="btn-record-options" class="arcade-toggle-btn">OPTIONS</button>
             </div>
             <div class="logbook-cols">
                 <div class="logbook-col">
                     <h3 class="record-sub">RANKS</h3>
-                    <div class="logbook-summary">
-                        <span id="record-rank"></span>
-                        <div class="stat-bar"><div id="record-xp-fill" class="stat-fill"></div></div>
-                        <span id="record-next"></span>
-                    </div>
                     <div id="rank-ladder" class="rank-ladder"></div>
                     <h3 class="record-sub">MATCHUPS</h3>
                     <table id="record-grid" class="record-grid"></table>
@@ -200,7 +196,7 @@
             <div class="top-bar">
                 <button id="btn-setup-back" class="arcade-toggle-btn">BACK</button>
                 <button id="btn-profile" class="rank-title" title="Your ranks, matchups and achievements">
-                    <span id="profile-rank"></span>
+                    <span class="rank-head"><span id="profile-emblem" class="emblem"></span><span id="profile-rank"></span></span>
                     <span id="profile-badges"></span>
                 </button>
                 <button id="btn-setup-settings" class="arcade-toggle-btn">OPTIONS</button>
@@ -281,6 +277,7 @@
     <script src="js/utils/TelemetryCollector.js"></script>
     <script src="js/core/GameManager.js"></script>
     <script src="js/ui/RankEmblems.js"></script>
+    <script src="js/ui/Badges.js"></script>
     <script src="js/ui/HUD.js"></script>
     <script src="js/ui/TitleScreen.js"></script>
     <script src="js/ui/PlanetDemo.js"></script>
